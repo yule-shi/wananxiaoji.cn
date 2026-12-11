@@ -1,11 +1,11 @@
 {
-  "version": "1.6.3-cn",
+  "version": "1.6.4-cn",
   "applicationId": "com.sjtu.wananxiaoji.cn",
-  "versionCode": 109,
-  "verifiedOn": "2026-12-10",
+  "versionCode": 110,
+  "verifiedOn": "2026-12-11",
   "timezone": "Asia/Shanghai",
-  "apkSha256": "6ae53685f83a4b43521a986e1ac158275b805c3eb8d617f640295d47fa6e7080",
-  "apkBytes": 251429,
+  "apkSha256": "3c045268341a2fcd32bd061614962369490799c421ee19e3685eab3853f0eecd",
+  "apkBytes": 243237,
   "signerCertificateSha256": "5cbcb1347577d21095bebeee88f72bcd84ea9fe866ffa36e40a13bc2007bfc6e",
   "publicSourceVerified": {
     "site": "https://sports.sjtu.edu.cn/pc/#/",
@@ -23,10 +23,10 @@
       "19": "已签退"
     },
     "authenticated": false,
-    "notes": "Official public frontend inspected for current own-order fields and status labels. No real user bookings fetched in this release."
+    "notes": "Inherited 1.6.3 public-source inspection; not fetched again for UI-only integration. No real user bookings fetched."
   },
   "verified": [
-    "Android compilation with Android35 SDK/ECJ, v2/v3 signature and zip alignment, version109; original release certificate unchanged",
+    "Android compilation with Android35 SDK/ECJ, v2/v3 signature and zip alignment, version110; original release certificate unchanged",
     "Bundled APK assets byte-equal the tested app.js/app.css/index.html; complete original OFFLINE_HTML unchanged",
     "Official login pages retain no JavascriptInterface and SSL validation; no permissions added",
     "ImportReviewCheck:24 assertions for old-data migration, official venue names/spaceInfo times/status19/2, full content/range/deadline review, no unreviewed alarms/widgets, source changes and concurrency, same-source correction preservation, exactly7days-before-exam-start, explicit notification title/time, independent off switch and timestamp ambiguity",
@@ -40,7 +40,9 @@
     "ddl-rules.cjs:existing future-only sorting, same-day undo/reset, no campus/pattern/legacyDDL course rows; unreviewed source tasks excluded from home urgency and placed in review group",
     "phone-ui.cjs:393/360px warm/night local bundle with mock native bridge; full exam year/start/end, range validation, required content/time review, no today/23:59 defaults for missing source times, corrected homework deadline saved, exam week on/off labels, cancelled/legacy course rows absent, no mute buttons, existing task controls and tomorrow8 preserved",
     "chaoxing-page.cjs and page-reader.cjs:actual generated JS exercised on synthetic pages, no login credential fields copied and known auth/empty/error cases",
-    "Visual inspection of rendered review editor and labeled appointment/exam rows"
+    "Visual inspection of rendered review editor and labeled appointment/exam rows",
+    "personal-proof.cjs: minimum6 rated nights and2 per group; early sleep OR action; correct actual counts; higher/lower/equal descriptive summaries",
+    "Extended phone-ui.cjs: exam-only weekly note, action/result labels in calendar and replayed splash, full selected action, animated sheet closes without blocking later page actions, reduced-motion setting at393/360px"
   ],
   "notVerified": [
     "This APK installation and real source import on the user Xiaomi17Pro",
@@ -55,8 +57,20 @@
     "venue": "only successful future personal bookings eligible for review; cancelled/finished/unpaid/disputed records not displayed as upcoming appointments"
   },
   "assetSha256": {
-    "app.js": "6502272c179b6b65e1703d990445f8ae1908a856a3f96eb680c693442781dfcd",
-    "app.css": "868e561f90063155ab733c42d3521cfa66a619091d629650acc77a4a1d942d8f",
+    "app.js": "3972582e6c6e7cbbaffcb3d99656e71107a00fe3ed0b8ae11c980ccb3f6b1474",
+    "app.css": "24bdaf3620e18b5187ce232c3234ba89f443e4f381177692692b5250f48d38cd",
     "index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48"
+  },
+  "integration": {
+    "baseVersion": "1.6.3-cn",
+    "baseCommit": "48ec758b5afcd6898b68bd33ed356f3f5da92d08",
+    "pullRequest": "https://github.com/yule-shi/wananxiaoji.cn/pull/1",
+    "prHead": "f90040232fbcca28593ddd24395a0770c5e1d751",
+    "nativeChanges": "Only displayed version strings; same package, certificate, permissions and storage; complete offline HTML unchanged",
+    "fixes": [
+      "Calendar and splash per-day action/result retained",
+      "Homework and booking review editors omit exam reminder note",
+      "Body-feel comparison states both sample requirements, actual group sizes and observational language"
+    ]
   }
 }

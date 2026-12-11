@@ -31,7 +31,7 @@ final class CampusConnections {
                 .setItems(new String[]{"早八 · 学在交大","我的考试 · 学在交大","场馆预约","学习通作业"},(d,n)->{CampusSync.stop(activity,CampusSync.SOURCES[n]);Toast.makeText(activity,"已停止同步，导入记录保留。",Toast.LENGTH_LONG).show();})
                 .setNegativeButton("取消",null).show());
         ScrollView scroll=new ScrollView(activity);scroll.addView(box);
-        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.6.3-cn").setView(scroll).setPositiveButton("关闭",null).show();
+        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.6.4-cn").setView(scroll).setPositiveButton("关闭",null).show();
     }
     void term(){
         JSONObject current=CampusSync.term(activity);LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(28,0,28,12);

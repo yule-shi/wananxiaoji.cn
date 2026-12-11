@@ -1,0 +1,62 @@
+{
+  "version": "1.6.3-cn",
+  "applicationId": "com.sjtu.wananxiaoji.cn",
+  "versionCode": 109,
+  "verifiedOn": "2026-12-10",
+  "timezone": "Asia/Shanghai",
+  "apkSha256": "6ae53685f83a4b43521a986e1ac158275b805c3eb8d617f640295d47fa6e7080",
+  "apkBytes": 251429,
+  "signerCertificateSha256": "5cbcb1347577d21095bebeee88f72bcd84ea9fe866ffa36e40a13bc2007bfc6e",
+  "publicSourceVerified": {
+    "site": "https://sports.sjtu.edu.cn/pc/#/",
+    "personalOrderFrontend": "https://sports.sjtu.edu.cn/pc/static/js/1.f6a7a94561ad74f58d8e.1795424821911.js",
+    "fields": [
+      "venuename",
+      "scDate",
+      "spaceInfo",
+      "pOrderid",
+      "orderstateid"
+    ],
+    "statusExamples": {
+      "1": "预订成功",
+      "2": "已取消",
+      "19": "已签退"
+    },
+    "authenticated": false,
+    "notes": "Official public frontend inspected for current own-order fields and status labels. No real user bookings fetched in this release."
+  },
+  "verified": [
+    "Android compilation with Android35 SDK/ECJ, v2/v3 signature and zip alignment, version109; original release certificate unchanged",
+    "Bundled APK assets byte-equal the tested app.js/app.css/index.html; complete original OFFLINE_HTML unchanged",
+    "Official login pages retain no JavascriptInterface and SSL validation; no permissions added",
+    "ImportReviewCheck:24 assertions for old-data migration, official venue names/spaceInfo times/status19/2, full content/range/deadline review, no unreviewed alarms/widgets, source changes and concurrency, same-source correction preservation, exactly7days-before-exam-start, explicit notification title/time, independent off switch and timestamp ambiguity",
+    "CampusDataCheck:34 assertions for parsing, stable identity, owner confirmation, completion/deletion and partial-source preservation",
+    "StudyAtSjtuCheck:13 assertions for existing actual school schema, week0/week1, calendar expansion, odd weeks, unknown periods and full-year exams",
+    "CampusNavigationCheck:11 assertions for official HTTPS navigation, encoded callback and app-login boundaries",
+    "CampusHttpCheck:27 assertions for synthetic HTTPS transport, existing school/venue/Chaoxing reads, SSO compatibility, workEnc signature, cookie renewal and domain boundary",
+    "ChaoxingCheck:16 assertions for current-page partial import, reviewed statuses, signed URL removal, course markup variants, cookie path/domain/expiry/persistence",
+    "ReminderPlanCheck:existing sleep/time/lead/completed/hidden/status/receiver/widget guards with reviewed fixtures",
+    "EarlyClassCheck:15 assertions for only08:00, previous evening/midnight, no course alarms or widget entries and stale-course cleanup",
+    "ddl-rules.cjs:existing future-only sorting, same-day undo/reset, no campus/pattern/legacyDDL course rows; unreviewed source tasks excluded from home urgency and placed in review group",
+    "phone-ui.cjs:393/360px warm/night local bundle with mock native bridge; full exam year/start/end, range validation, required content/time review, no today/23:59 defaults for missing source times, corrected homework deadline saved, exam week on/off labels, cancelled/legacy course rows absent, no mute buttons, existing task controls and tomorrow8 preserved",
+    "chaoxing-page.cjs and page-reader.cjs:actual generated JS exercised on synthetic pages, no login credential fields copied and known auth/empty/error cases",
+    "Visual inspection of rendered review editor and labeled appointment/exam rows"
+  ],
+  "notVerified": [
+    "This APK installation and real source import on the user Xiaomi17Pro",
+    "Real user homework deadlines and personal exam/booking items after this release; source fields are prefilled for owner review, not claimed as developer-verified individual deadlines",
+    "Actual background jobs, lock-screen notification delivery, physical launcher widget and real Xiaomi/Nutstore account sync"
+  ],
+  "behavior": {
+    "examWeekReminder": "enabled by default per user request, exact start minus7days after owner content/time review; system notification permission still required; independently configurable",
+    "unreviewed": "separate Todo review group, no alarms/widget/home urgency, no default source dates or guessed years",
+    "course": "excluded from both campus events and legacyDDL Todo/widget projections; early8 only bedtime context",
+    "mute": "per-item mute/restore buttons removed; legacy imported mute flags cleared",
+    "venue": "only successful future personal bookings eligible for review; cancelled/finished/unpaid/disputed records not displayed as upcoming appointments"
+  },
+  "assetSha256": {
+    "app.js": "6502272c179b6b65e1703d990445f8ae1908a856a3f96eb680c693442781dfcd",
+    "app.css": "868e561f90063155ab733c42d3521cfa66a619091d629650acc77a4a1d942d8f",
+    "index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48"
+  }
+}

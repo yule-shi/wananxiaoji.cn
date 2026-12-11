@@ -60,7 +60,6 @@ function formatShanghaiHHmm(iso: string | null | undefined): string {
 }
 
 export function TonightHomeView({
-  theme,
   profile,
   reasonPresets,
   tonightPlan,
@@ -108,7 +107,6 @@ export function TonightHomeView({
     };
   }, [hasActiveTimers, tonightPlan.leisureAllowanceUntil, tonightPlan.snoozedUntil]);
 
-  const isNight = theme === "night";
   const currentPreset =
     reasonPresets.find((r) => r.id === tonightPlan.reasonId) ?? reasonPresets[0];
   const draftPreset =
@@ -122,14 +120,6 @@ export function TonightHomeView({
     () => computePersonalBodyFeelProof(calendarDays),
     [calendarDays],
   );
-
-  const cardBase = isNight
-    ? "border-[#282C35] bg-[#1B1E24] text-[#EFECE6]"
-    : "border-[#E7E3DA] bg-white text-[#1C1B18]";
-  const mutedText = isNight ? "text-[#9D9890]" : "text-[#6E6A63]";
-  const subtleBox = isNight
-    ? "border-[#292D36] bg-[#15181D] text-[#CFCAC2]"
-    : "border-[#ECE8DF] bg-[#FAF9F5] text-[#4C4841]";
 
   const leisureUntilLabel = formatShanghaiHHmm(tonightPlan.leisureAllowanceUntil);
   const leisureMs = tonightPlan.leisureAllowanceUntil
@@ -213,16 +203,12 @@ export function TonightHomeView({
 
   return (
     <div className="min-w-0 space-y-4 pb-6" data-testid="home-page">
-      {/* First Screen Above The Fold: Tonight's situation & preset micro-action */}
-      <section className={`min-w-0 rounded-2xl border p-4 shadow-xs ${cardBase}`}>
+      {/* 今晚 */}
+      <section className="card min-w-0 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-              isNight ? "bg-[#242830] text-[#D7D2C9]" : "bg-[#F3EFE6] text-[#5B554C]"
-            }`}
-          >
+          <span className="badge h-7 gap-1.5 px-2.5 text-xs font-medium">
             <Clock className="h-3.5 w-3.5 shrink-0" />
-            <span>今晚 {profile.windDownTime} 准备上床</span>
+            <span>今晚 {profile.windDownTime} 收尾</span>
           </span>
 
           <button
@@ -232,74 +218,57 @@ export function TonightHomeView({
               setEditingPlan((v) => !v);
             }}
             data-testid="toggle-edit-plan-btn"
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium transition ${
-              isNight
-                ? "text-[#A7D8B6] hover:bg-[#232A26]"
-                : "text-[#3D6A4B] hover:bg-[#EDF5EF]"
-            }`}
+            className="btn btn-ghost h-8 min-h-0 shrink-0 gap-1 rounded-full px-2 text-xs font-medium"
+            style={{ color: "var(--green-text)" }}
           >
-            <span>{editingPlan ? "收起调整" : "下午情况变了，点此改选"}</span>
+            <span>{editingPlan ? "收起" : "改一下"}</span>
             <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+              className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
                 editingPlan ? "rotate-180" : ""
               }`}
             />
           </button>
         </div>
 
-        {earlyClass && <div data-testid="tomorrow-early-class" className={`mt-3 border-l-2 pl-3 ${isNight?"border-[#A7B6C7]":"border-[#6E7D90]"}`}>
+        {earlyClass && <div data-testid="tomorrow-early-class" className="mt-3 border-l-2 pl-3" style={{ borderColor: "var(--green)" }}>
           <p className="text-sm font-medium">明早8:00有课，今晚早点收尾。</p>
-          <p className={`mt-0.5 text-xs ${mutedText}`}>{earlyClass.title}{earlyClass.location?` · ${earlyClass.location}`:""}</p>
+          <p className="muted mt-0.5 text-xs">{earlyClass.title}{earlyClass.location?` · ${earlyClass.location}`:""}</p>
         </div>}
 
         {adaptiveWindow.isSteppingStone && (
           <p
             data-testid="adaptive-window-hint"
-            className={`mt-2 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug ${
-              isNight
-                ? "bg-[#192820] text-[#A9DFB9]"
-                : "bg-[#EEF7F0] text-[#285437]"
-            }`}
+            className="mt-3 rounded-lg px-2.5 py-1.5 text-xs"
+            style={{ background: "var(--green-soft)", color: "var(--green-text)" }}
           >
             {adaptiveWindow.coachCopy}
           </p>
         )}
 
-        <div className="mt-3.5 min-w-0 space-y-2">
-          <p className={`text-xs break-words ${mutedText}`}>
-            今晚最可能出现的情况 - <span className="font-medium">{currentPreset?.label}</span>
-          </p>
+        <div className="mt-3.5 min-w-0 space-y-1.5">
+          <p className="muted text-xs">今晚最可能的情况 · {currentPreset?.label}</p>
           <h2 className="text-lg font-semibold leading-snug break-words">
             {tonightPlan.actionLabel}
           </h2>
-          <p className={`text-xs ${mutedText}`}>
-            平时不发弹窗催你；想到要改时，随时点进来换一个选项就好。
-          </p>
 
           {hasLeisureAllowance && (
             <div
               data-testid="home-leisure-pill"
-              className={`mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                isNight ? "bg-[#2C251B] text-[#F5D6B8]" : "bg-[#FDF6E7] text-[#6C4F20]"
-              }`}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+              style={{ background: "var(--amber-soft)", color: "var(--amber-text)" }}
             >
               <Coffee className="h-3.5 w-3.5 shrink-0" />
-              <span className="min-w-0 break-words">
-                纯玩留白至 {leisureUntilLabel} - 这 20 分钟完全属于你自己，放心玩会儿
-              </span>
+              <span className="min-w-0 break-words">放心玩到 {leisureUntilLabel}</span>
             </div>
           )}
 
           {hasSnoozeAllowance && (
             <div
               data-testid="home-snooze-pill"
-              className={`mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                isNight ? "bg-[#2C251B] text-[#F5D6B8]" : "bg-[#FDF9EE] text-[#6C542A]"
-              }`}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+              style={{ background: "var(--amber-soft)", color: "var(--amber-text)" }}
             >
-              <span className="min-w-0 break-words">
-                已为你留出 10 分钟缓冲，按自己的节奏收尾就好
-              </span>
+              <span className="min-w-0 break-words">10 分钟缓冲中，慢慢收尾就好</span>
             </div>
           )}
         </div>
@@ -307,14 +276,10 @@ export function TonightHomeView({
         {editingPlan && (
           <div
             data-testid="plan-inline-editor"
-            className={`mt-4 space-y-3 rounded-xl border p-3 ${
-              isNight ? "border-[#2D323D] bg-[#14171C]" : "border-[#EAE6DD] bg-[#FAF9F5]"
-            }`}
+            className="card-sub anim-rise mt-4 space-y-3 p-3"
           >
             <div>
-              <p className={`mb-2 text-xs font-medium ${mutedText}`}>
-                1. 今晚最可能遇到哪种情况？
-              </p>
+              <p className="muted mb-2 text-xs font-medium">今晚最像哪种情况？</p>
               <div className="flex flex-wrap gap-1.5">
                 {reasonPresets.map((preset) => {
                   const active = preset.id === draftReasonId;
@@ -323,15 +288,7 @@ export function TonightHomeView({
                       key={preset.id}
                       type="button"
                       onClick={() => setDraftReasonId(preset.id)}
-                      className={`rounded-xl border px-2.5 py-1.5 text-left text-xs transition ${
-                        active
-                          ? isNight
-                            ? "border-[#6FA480] bg-[#1B3527] text-[#C4F0D2]"
-                            : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                          : isNight
-                            ? "border-[#2A2E38] bg-[#1B1E24] text-[#C5C0B8]"
-                            : "border-[#E3DFD6] bg-white text-[#4A463F]"
-                      }`}
+                      className={`chip ${active ? "chip-on" : ""}`}
                     >
                       {preset.shortLabel}
                     </button>
@@ -341,9 +298,7 @@ export function TonightHomeView({
             </div>
 
             <div>
-              <p className={`mb-2 text-xs font-medium ${mutedText}`}>
-                2. 点选一个今晚收尾小动作（免打字）：
-              </p>
+              <p className="muted mb-2 text-xs font-medium">选一个今晚的收尾小动作</p>
               <div className="space-y-1.5">
                 {draftPreset?.actions.map((act) => {
                   const selected =
@@ -355,17 +310,11 @@ export function TonightHomeView({
                       type="button"
                       disabled={saving}
                       onClick={() => handleChooseAction(draftPreset.id, act.id)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
-                        selected
-                          ? isNight
-                            ? "border-[#6FA480] bg-[#1B3527] text-[#D7F7E1]"
-                            : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A]"
-                          : isNight
-                            ? "border-[#2A2E38] bg-[#1B1E24] text-[#DFDCD4] hover:border-[#3E4554]"
-                            : "border-[#E3DFD6] bg-white text-[#2F2D28] hover:border-[#C9C2B5]"
+                      className={`chip h-auto min-h-[38px] w-full justify-between py-1.5 ${
+                        selected ? "chip-on" : ""
                       }`}
                     >
-                      <span className="min-w-0 break-words">{act.label}</span>
+                      <span className="min-w-0 whitespace-normal break-words">{act.label}</span>
                       {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
                     </button>
                   );
@@ -375,18 +324,13 @@ export function TonightHomeView({
           </div>
         )}
 
-        {/* Lightweight 1-tap Cross-Night Temptation Bundling Capsule */}
-        <div className={`mt-4 min-w-0 rounded-xl border p-3 ${subtleBox}`}>
+        {/* 明早盼头 */}
+        <div className="card-sub mt-4 min-w-0 p-3">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium">
-                <Gift className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                <span>把快乐存到明早（选个明早盼头）</span>
-              </p>
-              <p className={`mt-0.5 text-[11px] ${mutedText}`}>
-                不是戒掉快乐，是存到明早醒来拆
-              </p>
-            </div>
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium">
+              <Gift className="h-3.5 w-3.5 shrink-0 opacity-80" />
+              <span>留个明早的盼头</span>
+            </p>
             {tonightCapsule && (
               <button
                 type="button"
@@ -394,7 +338,7 @@ export function TonightHomeView({
                   setSwitchingCapsule((v) => !v);
                   setShowCustomCapsule(false);
                 }}
-                className={`shrink-0 text-[11px] underline underline-offset-2 ${mutedText}`}
+                className="faint shrink-0 text-xs underline underline-offset-2"
               >
                 {switchingCapsule ? "取消" : "换一个"}
               </button>
@@ -404,17 +348,12 @@ export function TonightHomeView({
           {showSavedCapsule && tonightCapsule ? (
             <div
               data-testid="tonight-capsule-saved"
-              className={`mt-2.5 flex items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs ${
-                isNight
-                  ? "border-[#2D503C] bg-[#193023] text-[#C4F0D2]"
-                  : "border-[#C7E7CF] bg-[#EFF8F1] text-[#1C472A]"
-              }`}
+              className="mt-2.5 flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-xs"
+              style={{ background: "var(--green-soft)", color: "var(--green-text)" }}
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-medium">已存好：{tonightCapsule.shortTag}</p>
-                <p className="text-[11px] leading-snug opacity-85 break-words">
-                  {tonightCapsule.label}
-                </p>
+                <p className="font-medium">{tonightCapsule.shortTag}</p>
+                <p className="break-words leading-snug opacity-85">{tonightCapsule.label}</p>
               </div>
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             </div>
@@ -431,24 +370,16 @@ export function TonightHomeView({
                       onClick={() => handlePickPresetCapsule(preset.id)}
                       title={preset.label}
                       data-testid={`capsule-preset-${preset.id}`}
-                      className={`min-h-[38px] min-w-0 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
-                        isCurrent
-                          ? isNight
-                            ? "border-[#6FA480] bg-[#1B3527] text-[#C4F0D2] font-medium"
-                            : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                          : isNight
-                            ? "border-[#2D323C] bg-[#1B1E24] text-[#DFDCD4] hover:border-[#4B7958]"
-                            : "border-[#E3DFD6] bg-white text-[#2F2D28] hover:border-[#4B7958]"
-                      }`}
+                      className={`chip min-h-[38px] ${isCurrent ? "chip-on" : ""}`}
                     >
-                      <span className="block truncate font-medium">{preset.shortTag}</span>
+                      <span className="block truncate">{preset.shortTag}</span>
                     </button>
                   );
                 })}
               </div>
 
               {showCustomCapsule ? (
-                <div className="flex items-center gap-1.5">
+                <div className="anim-rise flex items-center gap-1.5">
                   <input
                     type="text"
                     maxLength={40}
@@ -460,20 +391,14 @@ export function TonightHomeView({
                         void handleSaveCustomCapsule();
                       }
                     }}
-                    placeholder="写一句明早想做的小事（免强求）"
-                    className={`min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none ${
-                      isNight
-                        ? "border-[#353B47] bg-[#13161B] text-[#EFECE6] placeholder:text-[#7D7972]"
-                        : "border-[#DDD7CB] bg-white text-[#1C1B18] placeholder:text-[#9A948A]"
-                    }`}
+                    placeholder="明早想做的一件小事"
+                    className="field flex-1"
                   />
                   <button
                     type="button"
                     disabled={capsuleBusy || !customCapsuleText.trim()}
                     onClick={handleSaveCustomCapsule}
-                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white disabled:opacity-45 ${
-                      isNight ? "bg-[#3C6E4D]" : "bg-[#2F5E40]"
-                    }`}
+                    className="btn btn-primary shrink-0 disabled:opacity-45"
                   >
                     存好
                   </button>
@@ -482,9 +407,9 @@ export function TonightHomeView({
                 <button
                   type="button"
                   onClick={() => setShowCustomCapsule(true)}
-                  className={`text-[11px] underline underline-offset-2 ${mutedText}`}
+                  className="faint text-xs underline underline-offset-2"
                 >
-                  或者自己写一句小盼头
+                  自己写一个
                 </button>
               )}
             </div>
@@ -494,15 +419,12 @@ export function TonightHomeView({
         <div className="mt-4">
           {tonightPlan.completed ? (
             <div
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
-                isNight
-                  ? "border-[#29533E] bg-[#1A3528] text-[#BBF7D0]"
-                  : "border-[#BBF7D0] bg-[#DCFCE7] text-[#14532D]"
-              }`}
+              className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm"
+              style={{ background: "var(--green-soft)", color: "var(--green-text)" }}
             >
               <span className="inline-flex min-w-0 items-center gap-2 font-medium">
                 <Check className="h-4 w-4 shrink-0" />
-                <span className="truncate">今晚收尾动作已完成，放心去睡吧</span>
+                <span className="truncate">今晚收尾完成，晚安</span>
               </span>
               <button
                 type="button"
@@ -517,109 +439,80 @@ export function TonightHomeView({
               type="button"
               onClick={onOpenBedtimeModal}
               data-testid="start-winddown-btn"
-              className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                isNight
-                  ? "bg-[#3C6E4D] text-[#F4F9F5] hover:bg-[#477F5A]"
-                  : "bg-[#2F5E40] text-white hover:bg-[#274F36]"
-              }`}
+              className="btn btn-primary min-h-[46px] w-full text-sm"
             >
               <Moon className="h-4 w-4 shrink-0" />
-              <span>开始今晚的收尾动作</span>
+              <span>开始今晚收尾</span>
             </button>
           )}
         </div>
       </section>
 
-      {/* Gentle Proactive DDL Prompt when unscheduled within 7 days */}
+      {/* 紧急待办提示 */}
       {ddlNudge.hasUrgent && ddlNudge.ddlId && (
         <section
           data-testid="ddl-nudge-card"
-          className={`min-w-0 rounded-2xl border p-3.5 ${
-            isNight
-              ? "border-[#393226] bg-[#1E1C18] text-[#EFE5D4]"
-              : "border-[#E9DFC9] bg-[#FDF9EE] text-[#4C3F27]"
-          }`}
+          className="anim-rise min-w-0 rounded-2xl border p-3.5"
+          style={{ background: "var(--amber-soft)", borderColor: "var(--amber-border)", color: "var(--amber-text)" }}
         >
           <p className="text-xs font-medium">{ddlNudge.title}</p>
-          <p className="mt-1 text-xs leading-relaxed break-words opacity-90">{ddlNudge.body}</p>
+          <p className="mt-1 break-words text-xs leading-relaxed opacity-90">{ddlNudge.body}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onScheduleUrgentDdl(ddlNudge.ddlId!)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                isNight ? "bg-[#5D4C2D] text-[#FFF4DE]" : "bg-[#6C542A] text-white"
-              }`}
+              className="btn btn-amber h-8 min-h-0 text-xs"
             >
-              今天先安排做一点
+              排到今天做一点
             </button>
             <button
               type="button"
               onClick={onGoToDdlPage}
               className="rounded-lg px-2.5 py-1.5 text-xs underline underline-offset-2 opacity-80"
             >
-              去待办列表看
+              看待办
             </button>
           </div>
         </section>
       )}
 
-      {/* Divider inviting user to scroll down */}
-      <div className={`flex items-center justify-center pt-2 text-xs ${mutedText}`}>
-        <span>向下滑动，查看今早起床反馈与昨晚成就</span>
-      </div>
-
-      {/* Below The Fold: Today's Morning Support, Pending Capsule & 1-Second Body Feel */}
-      <section
-        className={`min-w-0 rounded-2xl border p-4 shadow-xs ${cardBase}`}
-        data-testid="morning-feedback-section"
-      >
-        {/* Pending Morning Capsule Unseal Strip */}
+      {/* 今早 */}
+      <section className="card min-w-0 p-4" data-testid="morning-feedback-section">
         {pendingMorningCapsule && (
           <div
-            className={`mb-3.5 rounded-xl border p-3 ${
-              pendingMorningCapsule.unsealedAt
-                ? isNight
-                  ? "border-[#2D503C] bg-[#172B20] text-[#C4F0D2]"
-                  : "border-[#C7E7CF] bg-[#EFF8F1] text-[#1C472A]"
-                : isNight
-                  ? "border-[#4A3D28] bg-[#241E15] text-[#F5E1BE]"
-                  : "border-[#E9D9B8] bg-[#FDF7E8] text-[#5B451D]"
+            className={`anim-pop mb-3.5 rounded-xl border p-3 ${
+              pendingMorningCapsule.unsealedAt ? "" : ""
             }`}
+            style={
+              pendingMorningCapsule.unsealedAt
+                ? { background: "var(--green-soft)", borderColor: "transparent", color: "var(--green-text)" }
+                : { background: "var(--amber-soft)", borderColor: "var(--amber-border)", color: "var(--amber-text)" }
+            }
           >
             {pendingMorningCapsule.unsealedAt ? (
               <div data-testid="morning-capsule-unsealed" className="space-y-1 text-xs">
                 <p className="inline-flex min-w-0 items-center gap-1.5 font-medium break-words">
                   <Gift className="h-3.5 w-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">
-                    今早小确幸已拆开：{pendingMorningCapsule.shortTag}
-                  </span>
+                  <span className="min-w-0 break-words">今早拆开：{pendingMorningCapsule.shortTag}</span>
                 </p>
-                <p className="leading-relaxed opacity-90 break-words">
+                <p className="break-words leading-relaxed opacity-90">
                   {unsealPrompt || getCapsuleMorningPrompt(pendingMorningCapsule)}
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="min-w-0 text-xs">
-                  <p className="inline-flex min-w-0 items-center gap-1.5 font-medium break-words">
-                    <Gift className="h-3.5 w-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">
-                      昨晚存下一份小确幸：{pendingMorningCapsule.shortTag}
-                    </span>
-                  </p>
-                </div>
+                <p className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium break-words">
+                  <Gift className="h-3.5 w-3.5 shrink-0" />
+                  <span className="min-w-0 break-words">昨晚存的盼头：{pendingMorningCapsule.shortTag}</span>
+                </p>
                 <button
                   type="button"
                   disabled={unsealBusy}
                   onClick={handleUnsealMorning}
                   data-testid="unseal-morning-capsule-btn"
-                  className={`min-h-[38px] w-full rounded-lg px-3 py-2 text-xs font-medium transition ${
-                    isNight
-                      ? "bg-[#6C542A] text-[#FFF4DE] hover:bg-[#7D6232]"
-                      : "bg-[#6C542A] text-white hover:bg-[#5B451D]"
-                  }`}
+                  className="btn btn-amber min-h-[38px] w-full text-xs"
                 >
-                  {unsealBusy ? "拆开中..." : "拆开昨晚留给今早的小确幸"}
+                  {unsealBusy ? "拆开中…" : "拆开"}
                 </button>
               </div>
             )}
@@ -629,47 +522,34 @@ export function TonightHomeView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium">
             <Watch className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
-              {latestWakeEvent.sourceDeviceLabel} - {latestWakeEvent.wakeTime} 起床
-            </span>
+            <span className="truncate">{latestWakeEvent.sourceDeviceLabel} · {latestWakeEvent.wakeTime} 起床</span>
           </div>
           <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-              latestWakeEvent.achievementTag === "我已经做到了"
-                ? isNight
-                  ? "bg-[#1A3528] text-[#BBF7D0]"
-                  : "bg-[#DCFCE7] text-[#166534]"
-                : isNight
-                  ? "bg-[#2C2520] text-[#F5D6B8]"
-                  : "bg-[#F4EDE4] text-[#6B4F35]"
-            }`}
+            className="badge shrink-0 font-medium"
+            style={
+              latestWakeEvent.achievementTag === "经验 +1"
+                ? { background: "var(--amber-soft)", color: "var(--amber-text)" }
+                : { background: "var(--green-soft)", color: "var(--green-text)" }
+            }
           >
             {latestWakeEvent.achievementTag}
           </span>
         </div>
 
         <h3 className="mt-3 text-base font-semibold">{latestWakeEvent.headline}</h3>
-        <p className={`mt-1.5 text-sm leading-relaxed break-words ${mutedText}`}>
+        <p className="muted mt-1.5 break-words text-sm leading-relaxed">
           {latestWakeEvent.supportingCopy}
         </p>
 
-        <div className={`mt-3 rounded-xl border p-3 text-xs ${subtleBox}`}>
-          <p className="font-medium break-words">
-            昨晚小动作：{latestWakeEvent.yesterdayActionLabel}
-          </p>
-          <p className={`mt-1 leading-relaxed ${mutedText}`}>
-            结果：
-            {latestWakeEvent.yesterdayActionCompleted
-              ? "我已经做到了（不给昨晚打分，先把照顾自己的这一小步算作收获）"
-              : "我们又积累了一次经验（已经试着把这件事放在心上，今晚可以换一个更顺手的动作）"}
+        <div className="card-sub mt-3 p-3 text-xs">
+          <p className="font-medium break-words">昨晚 · {latestWakeEvent.yesterdayActionLabel}</p>
+          <p className="muted mt-1 leading-relaxed">
+            {latestWakeEvent.yesterdayActionCompleted ? "做到了" : "记了一次经验"}
           </p>
         </div>
 
-        {/* 1-Second 3-Option Morning Energy Check-in */}
         <div className="mt-3.5 space-y-2">
-          <p className={`text-xs font-medium ${mutedText}`}>
-            今早醒来体感（点一下就好，免打字）：
-          </p>
+          <p className="muted text-xs font-medium">今早醒来什么感觉？</p>
           <div className="grid grid-cols-3 gap-2">
             {MORNING_ENERGY_OPTIONS.map((opt) => {
               const active = currentMorningEnergy === opt.id;
@@ -681,36 +561,26 @@ export function TonightHomeView({
                   onClick={() => handlePickEnergy(opt.id)}
                   data-testid={`morning-feel-${opt.id}`}
                   aria-pressed={active}
-                  className={`min-h-[40px] rounded-xl border px-2 py-2 text-center text-xs font-medium transition ${
-                    active
-                      ? isNight
-                        ? "border-[#6FA480] bg-[#1B3527] text-[#C4F0D2]"
-                        : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A]"
-                      : isNight
-                        ? "border-[#2D323C] bg-[#15181D] text-[#DFDCD4] hover:border-[#4B7958]"
-                        : "border-[#E3DFD6] bg-[#FAF9F5] text-[#3F3B34] hover:border-[#4B7958]"
-                  }`}
+                  className={`chip min-h-[40px] justify-center text-center ${active ? "chip-on" : ""}`}
                 >
                   {opt.label}
                 </button>
               );
             })}
           </div>
-          <div
-            data-testid="personal-proof-line"
-            className={`rounded-xl border px-3 py-2 text-[11px] leading-relaxed break-words ${
-              personalProof.hasEnoughData
-                ? isNight
-                  ? "border-[#2D503C] bg-[#172B20] text-[#C4F0D2]"
-                  : "border-[#C7E7CF] bg-[#EFF8F1] text-[#1C472A]"
-                : isNight
-                  ? "border-[#292D36] bg-[#15181D] text-[#9D9890]"
-                  : "border-[#ECE8DF] bg-[#FAF9F5] text-[#6E6A63]"
-            }`}
-          >
-            {personalProof.summaryLine?.trim() ||
-              "明早醒来随手点一下体感，慢慢积累属于你自己的真实节奏印证"}
-          </div>
+          {personalProof.summaryLine?.trim() && (
+            <div
+              data-testid="personal-proof-line"
+              className="rounded-xl px-3 py-2 text-xs leading-relaxed break-words"
+              style={
+                personalProof.hasEnoughData
+                  ? { background: "var(--green-soft)", color: "var(--green-text)" }
+                  : { background: "var(--bg-subtle)", color: "var(--text-2)" }
+              }
+            >
+              {personalProof.summaryLine}
+            </div>
+          )}
         </div>
       </section>
 
@@ -720,9 +590,9 @@ export function TonightHomeView({
             type="button"
             onClick={() => onStartFresh()}
             data-testid="home-start-fresh-btn"
-            className={`text-xs underline underline-offset-2 ${mutedText}`}
+            className="faint text-xs underline underline-offset-2"
           >
-            当前为体验示例，点此清空并开始我的第一晚
+            这是示例数据，点一下开始自己的记录
           </button>
         </div>
       )}

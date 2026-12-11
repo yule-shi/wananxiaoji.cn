@@ -30,10 +30,10 @@ export const BLOCKER_TO_REASON_MAP: Record<ExperienceBlockerId, StayUpReasonId> 
 };
 
 export const BLOCKER_LABELS: Record<ExperienceBlockerId, string> = {
-  ddl_sudden: "突发 DDL 赶工",
+  ddl_sudden: "突发作业",
   phone_hook: "手机停不下来",
-  dorm_or_mood: "心情或宿舍影响",
-  revenge_play: "就想再多玩一会儿",
+  dorm_or_mood: "心情或环境影响",
+  revenge_play: "就想再玩会儿",
 };
 
 export const WEARABLE_LABELS: Record<WearableSource, string> = {
@@ -48,9 +48,9 @@ export function formatWearableLabel(source: WearableSource): string {
 }
 
 const PUSH_CHANNEL_LABELS: Record<string, string> = {
-  browser_pwa: "当前设备弹窗",
-  bark: "苹果 Bark",
-  ntfy: "全端 ntfy",
+  browser_pwa: "浏览器弹窗",
+  bark: "Bark",
+  ntfy: "ntfy",
   preview: "站内预览",
 };
 
@@ -59,26 +59,18 @@ export function formatPushChannelLabel(channel: string): string {
 }
 
 export function buildCalendarCellStatus(record: Pick<SleepDayRecord, "actionCompleted">): string {
-  return record.actionCompleted ? "已完成" : "我们又积累了一次经验";
-}
-
-export function buildCalendarCellShortStatus(
-  record: Pick<SleepDayRecord, "actionCompleted">,
-): string {
-  return record.actionCompleted ? "已完成" : "经验";
+  return record.actionCompleted ? "已完成收尾" : "记了一次经验";
 }
 
 export function buildMorningWakeMessage(record: SleepDayRecord): MorningWakeNotification {
   const sourceLabel = formatWearableLabel(record.wearableSource);
 
   if (record.sleepQuality === "good") {
-    const extraEffort = record.actionCompleted
-      ? `昨晚也顺利做到了「${record.actionLabel}」，`
-      : "";
+    const extraEffort = record.actionCompleted ? `昨晚也做到了「${record.actionLabel}」。` : "";
     return {
       title: `早安，昨晚睡得很好`,
-      body: `昨晚睡得很好，给你点个赞。${extraEffort}今天按自己的节奏来就好。`,
-      badgeText: "我已经做到了",
+      body: `睡得不错。${extraEffort}今天按自己的节奏来。`,
+      badgeText: "睡得好",
       sourceLabel,
       tone: "praise_sleep",
     };
@@ -86,17 +78,17 @@ export function buildMorningWakeMessage(record: SleepDayRecord): MorningWakeNoti
 
   if (record.actionCompleted) {
     return {
-      title: `恭喜你，昨晚做到了`,
-      body: `恭喜你昨晚完成了「${record.actionLabel}」的小动作。虽然昨晚睡得偏晚或不够沉，但你愿意在睡前为自己收个尾，已经很棒了。`,
-      badgeText: "我已经做到了",
+      title: `早安，昨晚做到了`,
+      body: `虽然睡得晚了些，你还是完成了「${record.actionLabel}」。睡前肯为自己收尾，很棒。`,
+      badgeText: "做到了",
       sourceLabel,
       tone: "praise_effort",
     };
   }
 
   return {
-    title: `早安，今天也继续加油`,
-    body: `昨晚睡得比较晚，没关系，我们又积累了一次经验。昨晚尝试过准备睡前动作也是我自己的努力，今天不着急。`,
+    title: `早安，今天继续`,
+    body: `昨晚睡得晚了些，没关系，记下这次经验就好，今天不着急。`,
     badgeText: "经验 +1",
     sourceLabel,
     tone: "experience",
@@ -157,8 +149,8 @@ export function buildDdlProactivePrompt(
   if (urgentUnscheduled.length === 0) {
     return {
       hasUrgent: false,
-      title: "近期 DDL 节奏挺稳",
-      body: "这两天没有漏排期的紧急 DDL，今天可以放心照着自己的步调走。",
+      title: "近期没有临期待办",
+      body: "这两天没有要紧的截止，照自己的节奏走就好。",
       ddlId: null,
       ddlTitle: null,
       dueLabel: null,
@@ -170,8 +162,8 @@ export function buildDdlProactivePrompt(
 
   return {
     hasUrgent: true,
-    title: "DDL 快到了，要不要先安排做这个事情？",
-    body: `「${nearest.title}」在 ${dueLabel} 截止。现在先抽出半小时开个头，今晚就不用硬熬着赶工了。`,
+    title: `「${nearest.title}」${dueLabel}截止`,
+    body: "先排到今天做一点，晚上能轻松不少。",
     ddlId: nearest.id,
     ddlTitle: nearest.title,
     dueLabel,
@@ -189,14 +181,14 @@ export function buildBedtimeCompanionCopy(
   const reasonLabel = matchedPreset ? matchedPreset.label : "晚上容易晚睡的情况";
   const regretLine = hasRecentLateNight
     ? matchedPreset?.regretHint ||
-      "今晚状态变了也没关系，先留 20 分钟放松、做完小动作，或者先积累经验都由你决定。"
-    : "这几天作息稳住了不少，现在放下手头的事，明天早上会轻松很多。";
+      "状态变了也没关系，收个尾、留 20 分钟放松或者记条经验，都由你决定。"
+    : "这几天作息稳住了不少，现在放下手头的事，明早会轻松很多。";
 
   return {
-    title: "我们一起来完成今晚最后的收尾动作吧",
+    title: "来做今晚最后的收尾吧",
     actionLabel: tonightPlan.actionLabel,
     reasonLabel,
-    wishLine: `你早上希望今晚可以做到「${tonightPlan.actionLabel}」，要不要帮自己完成这个心愿？`,
+    wishLine: `早上说好的「${tonightPlan.actionLabel}」，现在来完成它。`,
     regretLine,
     windDownTime,
     channelsSummary,
@@ -233,22 +225,22 @@ export function buildAllDailyNotifications(
     recentRecords.length === 0 || recentRecords.some((d) => !d.isEarlySleep);
 
   const morningPlanPrompt: MorningPlanPromptNotification = {
-    title: "早上好，花 5 秒点一下今晚的防熬夜小动作",
+    title: "早上好，点一下今晚的小动作",
     body: adaptedFromBlockerLabel
-      ? `根据上次记下的「${adaptedFromBlockerLabel}」，已把对应小动作放在最前面，不用打字直接点一个就行。`
-      : "不用打字，按你最近常遇到的情况点一个选项就行，下午变化了也能随时进 App 改。",
+      ? `上次记过「${adaptedFromBlockerLabel}」，对应的动作已放在最前面，点一个就行。`
+      : "按最近的情况点一个就行，下午变了随时能改。",
     adaptedFromBlockerLabel,
     reasons: state.reasonPresets,
   };
 
   const ddlNudge = buildDdlProactivePrompt(state.ddlItems, now);
 
-  const activeChannels: string[] = ["手机/电脑浏览器弹窗"];
+  const activeChannels: string[] = ["浏览器弹窗"];
   if (typeof state.profile.pushChannels?.barkUrl === "string" && state.profile.pushChannels.barkUrl.trim()) {
-    activeChannels.push("iPhone/iPad/Mac Bark");
+    activeChannels.push("Bark");
   }
   if (typeof state.profile.pushChannels?.ntfyTopic === "string" && state.profile.pushChannels.ntfyTopic.trim()) {
-    activeChannels.push("小米/华为/电脑 ntfy");
+    activeChannels.push("ntfy");
   }
   const channelsSummary = activeChannels.join(" / ");
 

@@ -356,9 +356,8 @@ export function createFreshSleepAppState(
       sourceDeviceLabel: "准备就绪",
       yesterdayActionLabel: defaultAction.label,
       yesterdayActionCompleted: true,
-      headline: "第一晚先做一件轻松小事就够了",
-      supportingCopy:
-        "不用急着填完所有设置，今晚只选好一个你能顺利完成的小动作，明早醒来我会记住你的这一次努力。",
+      headline: "第一晚，一件小事就够了",
+      supportingCopy: "今晚选好一个小动作，明早醒来会记得这一次努力。",
       achievementTag: "准备开始",
       morningEnergy: null,
     },

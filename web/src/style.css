@@ -1,65 +1,90 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Design tokens · 晚安小记
+   两套主题（夜间柔黑 / 暖纸白）各自定义一份完整变量，
+   组件只允许使用这些变量与下方组件类，不直接写颜色。
+--------------------------------------------------------------------------- */
 :root,
-[data-theme="dark"] {
-  --bg-canvas: #090b12;
-  --bg-surface: rgba(19, 22, 36, 0.86);
-  --bg-surface-elevated: rgba(26, 30, 48, 0.95);
-  --bg-subtle: rgba(255, 255, 255, 0.045);
-  --border-hairline: rgba(255, 255, 255, 0.075);
-  --text-primary: #f2ede4;
-  --text-secondary: #aba7a0;
-  --text-muted: #74727a;
-  --accent-amber: #e0a458;
-  --accent-amber-soft: rgba(224, 164, 88, 0.14);
-  --accent-amber-ink: #090b12;
-  --accent-sage: #7ca98e;
-  --accent-sage-soft: rgba(124, 169, 142, 0.14);
-  --accent-lavender: #9a9ed6;
-  --accent-lavender-soft: rgba(154, 158, 214, 0.14);
-  --accent-dusk: #d4836a;
-  --accent-dusk-soft: rgba(212, 131, 106, 0.14);
-  --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
-  --dock-bg: rgba(19, 22, 36, 0.88);
-  --backdrop-glow: radial-gradient(circle, rgba(224, 164, 88, 0.11) 0%, rgba(146, 152, 190, 0.055) 44%, transparent 72%);
+[data-theme="night"] {
+  --bg-page: #0d0f13;
+  --bg-column: #131519;
+  --bg-surface: #161a21;
+  --bg-elevated: #1b202a;
+  --bg-subtle: #12151b;
+  --border: #262b35;
+  --border-strong: #39414e;
+  --text-1: #efece6;
+  --text-2: #a9a49b;
+  --text-3: #938e85;
+  --green: #43805a;
+  --green-strong: #4e9068;
+  --on-green: #f3f8f4;
+  --green-text: #b9e2c6;
+  --green-soft: #1c2e25;
+  --green-soft-strong: #24392e;
+  --amber-soft: #251f13;
+  --amber-border: #3d331f;
+  --amber-text: #ecd6a8;
+  --red-text: #f0b7aa;
+  --red-soft: #2a1a16;
+  --red-border: #563529;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
 
-[data-theme="warm-light"] {
-  --bg-canvas: #faf9f5;
+[data-theme="warm"] {
+  --bg-page: #edeae1;
+  --bg-column: #faf9f5;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #f4f1ea;
-  --bg-subtle: rgba(31, 29, 26, 0.045);
-  --border-hairline: rgba(31, 29, 26, 0.09);
-  --text-primary: #1f1d1a;
-  --text-secondary: #5c574f;
-  --text-muted: #8a8377;
-  --accent-amber: #c96442;
-  --accent-amber-soft: rgba(201, 100, 66, 0.11);
-  --accent-amber-ink: #faf9f5;
-  --accent-sage: #3d7a5b;
-  --accent-sage-soft: rgba(61, 122, 91, 0.11);
-  --accent-lavender: #5e64a8;
-  --accent-lavender-soft: rgba(94, 100, 168, 0.11);
-  --accent-dusk: #b85a3f;
-  --accent-dusk-soft: rgba(184, 90, 63, 0.11);
-  --card-shadow: 0 2px 16px rgba(45, 38, 28, 0.055);
-  --dock-bg: rgba(255, 255, 255, 0.9);
-  --backdrop-glow: radial-gradient(circle, rgba(201, 100, 66, 0.07) 0%, rgba(94, 100, 168, 0.035) 48%, transparent 74%);
+  --bg-elevated: #fffefb;
+  --bg-subtle: #f6f3eb;
+  --border: #e5e1d6;
+  --border-strong: #d3cec1;
+  --text-1: #1d1b18;
+  --text-2: #67635b;
+  --text-3: #767166;
+  --green: #2f5e40;
+  --green-strong: #275036;
+  --on-green: #ffffff;
+  --green-text: #27553a;
+  --green-soft: #e9f2ec;
+  --green-soft-strong: #dcebe1;
+  --amber-soft: #faf3e2;
+  --amber-border: #e7d9b5;
+  --amber-text: #6b5322;
+  --red-text: #8c3b28;
+  --red-soft: #fcf1ed;
+  --red-border: #e8c0b0;
+  --shadow-card: 0 1px 2px rgba(45, 38, 28, 0.05);
+  --shadow-float: 0 16px 44px rgba(45, 38, 28, 0.16);
   color-scheme: light;
 }
 
+:root {
+  /* Motion：全 App 只用这一套时长与缓动 */
+  --ease: cubic-bezier(0.25, 0.7, 0.25, 1);
+  --dur-1: 150ms;
+  --dur-2: 220ms;
+  --dur-3: 300ms;
+  /* Radius */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+}
+
 @theme inline {
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--text-primary);
+  --color-background: var(--bg-column);
+  --color-foreground: var(--text-1);
   --font-sans: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --font-serif: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
 }
 
 html,
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: var(--bg-page);
+  color: var(--text-1);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
@@ -70,6 +95,303 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Text helpers（替代原先散落的内联色值） */
+.muted {
+  color: var(--text-2);
+}
+.faint {
+  color: var(--text-3);
+}
+
+/* ---------------------------------------------------------------------------
+   Components
+--------------------------------------------------------------------------- */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.card-sub {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--green);
+  color: var(--on-green);
+}
+.btn-primary:hover:enabled {
+  background: var(--green-strong);
+}
+.btn-primary:active:enabled {
+  transform: scale(0.98);
+}
+
+.btn-tonal {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.btn-tonal:hover:enabled {
+  background: var(--green-soft-strong);
+}
+.btn-tonal:active:enabled {
+  transform: scale(0.98);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: var(--text-1);
+}
+.btn-outline:hover:enabled {
+  background: var(--bg-subtle);
+}
+.btn-outline:active:enabled {
+  transform: scale(0.98);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+  min-height: 32px;
+  padding: 0 10px;
+}
+.btn-ghost:hover:enabled {
+  color: var(--text-1);
+  background: var(--bg-subtle);
+}
+
+.btn-amber {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+.btn-amber:hover:enabled {
+  filter: brightness(1.06);
+}
+.btn-amber:active:enabled {
+  transform: scale(0.98);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-1);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--bg-subtle);
+}
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* Chip：单选/多选的小圆片 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-1);
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
+}
+.chip:hover:enabled {
+  border-color: var(--green);
+}
+.chip:active:enabled {
+  transform: scale(0.97);
+}
+.chip-on {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-text);
+  font-weight: 500;
+}
+
+/* 表单 */
+.field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-1);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+}
+.field::placeholder {
+  color: var(--text-3);
+}
+.field:focus-visible {
+  border-color: var(--green);
+  box-shadow: none;
+}
+
+/* 状态徽标 / 小标签 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.badge-green {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.badge-amber {
+  background: var(--amber-soft);
+  color: var(--amber-text);
+}
+
+/* 提示条 */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.banner-error {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+.banner-success {
+  background: var(--green-soft);
+  border-color: transparent;
+  color: var(--green-text);
+}
+.banner-amber {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Motion：全 App 统一的一组入场动画
+--------------------------------------------------------------------------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-fade {
+  animation: fade-in var(--dur-2) var(--ease);
+}
+.anim-rise {
+  animation: rise-in var(--dur-2) var(--ease);
+}
+.anim-pop {
+  animation: pop-in var(--dur-2) var(--ease);
+}
+
+/* 弹层：遮罩淡入淡出 + 面板升起 */
+.sheet-overlay {
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+.sheet-overlay.is-open {
+  opacity: 1;
+}
+.sheet-panel {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition:
+    transform var(--dur-3) var(--ease),
+    opacity var(--dur-2) var(--ease);
+  box-shadow: var(--shadow-float);
+}
+.is-open .sheet-panel {
+  opacity: 1;
+  transform: none;
+}
+
+/* 侧边抽屉：左侧滑入 */
+.drawer-panel {
+  transform: translateX(-100%);
+  transition: transform var(--dur-3) var(--ease);
+}
+.is-open .drawer-panel {
+  transform: none;
 }
 
 /* Tactile twilight slider */
@@ -91,9 +413,9 @@ input[type="range"].twilight-slider::-webkit-slider-thumb {
   height: 22px;
   width: 22px;
   border-radius: 9999px;
-  background: var(--accent-amber);
-  border: 2px solid var(--bg-canvas);
-  box-shadow: 0 0 12px var(--accent-amber-soft);
+  background: var(--amber-text);
+  border: 2px solid var(--bg-column);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.2);
   margin-top: -7px;
 }
 
@@ -101,9 +423,8 @@ input[type="range"].twilight-slider::-moz-range-thumb {
   height: 22px;
   width: 22px;
   border-radius: 9999px;
-  background: var(--accent-amber);
-  border: 2px solid var(--bg-canvas);
-  box-shadow: 0 0 12px var(--accent-amber-soft);
+  background: var(--amber-text);
+  border: 2px solid var(--bg-column);
 }
 
 ::-webkit-scrollbar {
@@ -116,7 +437,7 @@ input[type="range"].twilight-slider::-moz-range-thumb {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 
@@ -127,23 +448,47 @@ input[type="range"].twilight-slider::-moz-range-thumb {
   select:focus-visible,
   textarea:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--accent-amber);
+    box-shadow: 0 0 0 2px var(--green);
+  }
+
+  /* 所有可点元素共用同一套过渡，保证交互手感一致 */
+  button,
+  a {
+    transition:
+      color var(--dur-1) var(--ease),
+      background-color var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      opacity var(--dur-1) var(--ease),
+      transform var(--dur-1) var(--ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 @media print {
   :root,
-  [data-theme="dark"],
-  [data-theme="warm-light"] {
-    --bg-canvas: #ffffff;
+  [data-theme="night"],
+  [data-theme="warm"] {
+    --bg-page: #ffffff;
+    --bg-column: #ffffff;
     --bg-surface: #ffffff;
-    --bg-surface-elevated: #f5f3ee;
+    --bg-elevated: #f5f3ee;
     --bg-subtle: #f5f3ee;
-    --border-hairline: #dedad2;
-    --text-primary: #1f1d1a;
-    --text-secondary: #4a4640;
-    --text-muted: #6b655c;
-    --card-shadow: none;
+    --border: #dedad2;
+    --border-strong: #c9c4b9;
+    --text-1: #1f1d1a;
+    --text-2: #4a4640;
+    --text-3: #6b655c;
+    --shadow-card: none;
+    --shadow-float: none;
     color-scheme: light;
   }
 

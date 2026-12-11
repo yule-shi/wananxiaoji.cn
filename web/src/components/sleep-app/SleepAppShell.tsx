@@ -1,17 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import {
-  Bell,
-  Calendar,
-  CheckSquare,
-  Menu,
-  Moon,
-  Settings,
-  Smartphone,
-  Sun,
-  X,
-} from "lucide-react";
+import { Bell, Calendar, CheckSquare, Menu, Moon, Settings, Smartphone, Sun } from "lucide-react";
 import type {
   AppTheme,
   ExperienceBlockerId,
@@ -33,6 +23,7 @@ import { SettingsSheet } from "./SettingsSheet";
 import { SleepCalendarView } from "./SleepCalendarView";
 import { SplashCalendarGate } from "./SplashCalendarGate";
 import { TonightHomeView } from "./TonightHomeView";
+import { Sheet, useDelayedUnmount } from "./ui";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -108,6 +99,11 @@ export function SleepAppShell({
   );
 
   const isNight = state.profile.theme === "night";
+
+  // 主题落到根节点，所有组件通过 CSS 变量取色
+  useEffect(() => {
+    document.documentElement.dataset.theme = isNight ? "night" : "warm";
+  }, [isNight]);
 
   useEffect(() => {
     if ((window as any).WananNative || typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -460,14 +456,12 @@ export function SleepAppShell({
     }
   };
 
+  const sidebarRendered = useDelayedUnmount(sidebarOpen);
+
   if (showSplash) {
     return (
-      <div
-        className={`min-h-[100dvh] w-full overflow-x-clip ${
-          isNight ? "bg-[#0D0F13]" : "bg-[#EFECE4]"
-        }`}
-      >
-        <div className="mx-auto w-full max-w-[430px] overflow-x-clip shadow-sm">
+      <div data-theme={isNight ? "night" : "warm"} className="min-h-[100dvh] w-full bg-[var(--bg-page)]">
+        <div className="mx-auto w-full max-w-[430px] overflow-x-clip">
           <SplashCalendarGate
             calendarDays={state.calendarDays}
             theme={state.profile.theme}
@@ -481,59 +475,27 @@ export function SleepAppShell({
   return (
     <div
       data-testid="sleep-app-shell"
-      className={`min-h-[100dvh] w-full overflow-x-clip transition-colors ${
-        isNight ? "bg-[#0D0F13]" : "bg-[#EFECE4]"
-      }`}
+      data-theme={isNight ? "night" : "warm"}
+      className="min-h-[100dvh] w-full bg-[var(--bg-page)]"
     >
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`relative mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-x-clip ${
-          isNight ? "bg-[#131519] text-[#EFECE6]" : "bg-[#FAF9F5] text-[#1C1B18]"
-        }`}
+        className="relative mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-x-clip bg-[var(--bg-column)] text-[var(--text-1)]"
       >
-        {/* Minimalist Top Bar */}
         <header
-          className={`sticky top-0 z-20 flex items-center justify-between gap-1.5 border-b px-3 py-3 backdrop-blur-sm sm:px-4 ${
-            isNight
-              ? "border-[#242832] bg-[#131519]/90"
-              : "border-[#EAE6DD] bg-[#FAF9F5]/90"
-          }`}
+          className="sticky top-0 z-20 flex items-center justify-between gap-1.5 border-b px-4 py-2.5 backdrop-blur-sm"
+          style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg-column) 88%, transparent)" }}
         >
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {state.profile.navScheme === "sidebar" && (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="打开左侧导航"
-                data-testid="open-sidebar-btn"
-                className={`shrink-0 rounded-xl border p-1.5 transition ${
-                  isNight ? "border-[#2D323C] hover:bg-[#1E222A]" : "border-[#E3DFD6] hover:bg-white"
-                }`}
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-            )}
-            <div className="shrink-0">
-              <div><h1 className="whitespace-nowrap text-sm font-semibold tracking-tight">晚安小记</h1>
-              {(window as any).WananNative && <button className="block max-w-[155px] truncate text-left text-[10px] opacity-70" onClick={()=>(window as any).WananNative.openSystemFeatures?.()}>1.6.3-cn · {(window as any).WananNative.cloudSummary()}</button>}</div>
-              <p className={`whitespace-nowrap text-[11px] ${isNight ? "text-[#9D9890]" : "text-[#6E6A63]"}`}>
-                {PAGE_LABELS[activePage]}
-              </p>
-            </div>
-          </div>
+          <h1 className="min-w-0 shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-tight">晚安小记</h1>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             {!isInstalledAndroidOrStandalone && (
               <button
                 type="button"
                 onClick={() => setAndroidInstallOpen(true)}
                 data-testid="open-android-install-btn"
-                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[11px] font-medium transition ${
-                  isNight
-                    ? "border-[#365C43] bg-[#172B1F] text-[#B7E6C7] hover:bg-[#1E3728]"
-                    : "border-[#C6DACB] bg-[#EEF6F0] text-[#265035] hover:bg-[#E2EFE6]"
-                }`}
+                className="btn btn-tonal mr-0.5 h-8 min-h-0 gap-1 rounded-full px-2.5 text-xs"
               >
                 <Smartphone className="h-3.5 w-3.5 shrink-0" />
                 <span>安卓版</span>
@@ -546,15 +508,11 @@ export function SleepAppShell({
                 setFlowInitialStage(resolveCompanionStage(new Date()));
                 setFlowOpen(true);
               }}
+              aria-label="消息预览"
               data-testid="open-notification-flow-btn"
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[11px] transition sm:px-2.5 sm:text-xs ${
-                isNight
-                  ? "border-[#2D323C] bg-[#1B1E24] text-[#DFDCD4] hover:bg-[#242830]"
-                  : "border-[#E3DFD6] bg-white text-[#4A463F] hover:bg-[#F3EFE6]"
-              }`}
+              className="icon-btn"
             >
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              <span>消息预览</span>
+              <Bell className="h-4 w-4" />
             </button>
 
             <button
@@ -565,11 +523,9 @@ export function SleepAppShell({
                 })
               }
               aria-label="切换日夜色调"
-              className={`shrink-0 rounded-full border p-1.5 transition ${
-                isNight ? "border-[#2D323C] bg-[#1B1E24]" : "border-[#E3DFD6] bg-white"
-              }`}
+              className="icon-btn"
             >
-              {isNight ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {isNight ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             <button
@@ -577,35 +533,27 @@ export function SleepAppShell({
               onClick={() => setSettingsOpen(true)}
               aria-label="打开设置"
               data-testid="open-settings-btn"
-              className={`shrink-0 rounded-full border p-1.5 transition ${
-                isNight ? "border-[#2D323C] bg-[#1B1E24]" : "border-[#E3DFD6] bg-white"
-              }`}
+              className="icon-btn"
             >
-              <Settings className="h-3.5 w-3.5" />
+              <Settings className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        {/* Active Core Page Content */}
-        <main className="min-w-0 flex-1 px-4 pt-4 pb-24">
+        <main key={activePage} className="anim-rise min-w-0 flex-1 px-4 pt-4 pb-24">
           {errorBanner && (
-            <div
-              role="alert"
-              data-testid="sleep-app-error-banner"
-              className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                isNight
-                  ? "border-[#5A342B] bg-[#2B1B18] text-[#F3C6BA]"
-                  : "border-[#E5B8A8] bg-[#FDF3EF] text-[#8C3B28]"
-              }`}
-            >
-              <span>{errorBanner}</span>
+            <div role="alert" data-testid="sleep-app-error-banner" className="banner banner-error anim-pop mb-3">
+              <span className="min-w-0 break-words">{errorBanner}</span>
               <button
                 type="button"
                 onClick={() => setErrorBanner(null)}
                 aria-label="关闭提示"
-                className="p-0.5 opacity-80"
+                className="shrink-0 p-0.5 opacity-80"
               >
-                <X className="h-3.5 w-3.5" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
               </button>
             </div>
           )}
@@ -672,16 +620,16 @@ export function SleepAppShell({
           )}
         </main>
 
-        {/* Scheme A: Bottom 3 Dots + Swipe Navigation */}
         {state.profile.navScheme === "dots" && (
           <nav
-            aria-label="底部三圆点导航"
+            aria-label="页面导航"
             data-testid="nav-scheme-dots"
-            className={`fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 shadow-sm backdrop-blur-md ${
-              isNight
-                ? "border-[#2D323C] bg-[#1B1E24]/95"
-                : "border-[#E3DFD6] bg-white/95"
-            }`}
+            className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-3 py-1.5 backdrop-blur-md"
+            style={{
+              borderColor: "var(--border)",
+              background: "color-mix(in srgb, var(--bg-elevated) 92%, transparent)",
+              boxShadow: "var(--shadow-float)",
+            }}
           >
             {PAGE_LABELS.map((label, idx) => {
               const pageIdx = idx as 0 | 1 | 2;
@@ -693,21 +641,18 @@ export function SleepAppShell({
                   onClick={() => setActivePage(pageIdx)}
                   aria-label={label}
                   data-testid={`dot-nav-${pageIdx}`}
-                  className="group flex min-h-[36px] items-center gap-1.5 px-1.5"
+                  className="group flex min-h-[36px] items-center gap-1.5 px-1"
                 >
                   <span
-                    className={`block h-2.5 rounded-full transition-all ${
+                    className="block h-2.5 rounded-full transition-all duration-200"
+                    style={
                       isCurrent
-                        ? isNight
-                          ? "w-6 bg-[#7EA98C]"
-                          : "w-6 bg-[#2F5E40]"
-                        : isNight
-                          ? "w-2.5 bg-[#464C58] group-hover:bg-[#6A7180]"
-                          : "w-2.5 bg-[#D4CFC5] group-hover:bg-[#AFA89C]"
-                    }`}
+                        ? { width: 22, background: "var(--green)" }
+                        : { width: 10, background: "var(--border-strong)" }
+                    }
                   />
                   {isCurrent && (
-                    <span className="text-[11px] font-medium">{label}</span>
+                    <span className="text-xs font-medium">{label}</span>
                   )}
                 </button>
               );
@@ -715,137 +660,130 @@ export function SleepAppShell({
           </nav>
         )}
 
-        {/* Scheme B: Left Slide-Out Sidebar Drawer */}
-        {state.profile.navScheme === "sidebar" && sidebarOpen && (
+        {state.profile.navScheme === "sidebar" && (
           <div
-            className="fixed inset-0 z-40 flex bg-black/40"
+            className={`sheet-overlay fixed inset-0 z-40 flex bg-black/40 ${sidebarOpen ? "is-open" : ""}`}
             data-testid="nav-scheme-sidebar-drawer"
           >
-            <aside
-              className={`flex h-full w-64 flex-col justify-between border-r p-4 shadow-xl ${
-                isNight
-                  ? "border-[#2A2E38] bg-[#181B21] text-[#EFECE6]"
-                  : "border-[#E5E1D8] bg-[#FAF9F5] text-[#1C1B18]"
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between border-b pb-3 border-current/10">
-                  <span className="text-sm font-semibold">页面切换</span>
+            {sidebarRendered && (
+              <>
+                <aside
+                  className="drawer-panel flex h-full w-64 flex-col justify-between border-r p-4"
+                  style={{
+                    borderColor: "var(--border)",
+                    background: "var(--bg-column)",
+                    boxShadow: "var(--shadow-float)",
+                  }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
+                      <span className="text-sm font-semibold">晚安小记</span>
+                      <button
+                        type="button"
+                        onClick={() => setSidebarOpen(false)}
+                        aria-label="关闭侧边栏"
+                        className="p-1 opacity-70"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
+                          <path d="M18 6 6 18" />
+                          <path d="m6 6 12 12" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <div className="mt-3 space-y-1">
+                      {[
+                        { idx: 0 as const, title: PAGE_LABELS[0], icon: Moon },
+                        { idx: 1 as const, title: PAGE_LABELS[1], icon: Calendar },
+                        { idx: 2 as const, title: PAGE_LABELS[2], icon: CheckSquare },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        const active = activePage === item.idx;
+                        return (
+                          <button
+                            key={item.idx}
+                            type="button"
+                            onClick={() => {
+                              setActivePage(item.idx);
+                              setSidebarOpen(false);
+                            }}
+                            data-testid={`sidebar-nav-${item.idx}`}
+                            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ${
+                              active ? "btn-tonal font-medium" : "muted hover:bg-[var(--bg-subtle)]"
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                            <span>{item.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setSidebarOpen(false)}
-                    aria-label="关闭侧边栏"
-                    className="p-1 opacity-70"
+                    onClick={async () => {
+                      await handleSaveSettings({ navScheme: "dots" });
+                      setSidebarOpen(false);
+                    }}
+                    data-testid="sidebar-switch-to-dots-btn"
+                    className="btn btn-outline w-full text-xs"
                   >
-                    <X className="h-4 w-4" />
+                    改用底部圆点导航
                   </button>
-                </div>
-
-                <div className="mt-3 space-y-1.5">
-                  {[
-                    { idx: 0 as const, title: "今晚与昨晚反馈", icon: Moon },
-                    { idx: 1 as const, title: "睡眠习惯日历", icon: Calendar },
-                    { idx: 2 as const, title: "近期 DDL 待办", icon: CheckSquare },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    const active = activePage === item.idx;
-                    return (
-                      <button
-                        key={item.idx}
-                        type="button"
-                        onClick={() => {
-                          setActivePage(item.idx);
-                          setSidebarOpen(false);
-                        }}
-                        data-testid={`sidebar-nav-${item.idx}`}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition ${
-                          active
-                            ? isNight
-                              ? "bg-[#1A3528] text-[#BBF7D0] font-medium"
-                              : "bg-[#E8F4EB] text-[#1C472A] font-medium"
-                            : "opacity-80 hover:bg-black/5"
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  await handleSaveSettings({ navScheme: "dots" });
-                  setSidebarOpen(false);
-                }}
-                data-testid="sidebar-switch-to-dots-btn"
-                className={`rounded-xl border px-3 py-2 text-left text-xs ${
-                  isNight ? "border-[#2D323C]" : "border-[#E3DFD6] bg-white"
-                }`}
-              >
-                切回方案 A（底部三圆点左滑）
-              </button>
-            </aside>
-            <div className="flex-1" onClick={() => setSidebarOpen(false)} />
+                </aside>
+                <div className="flex-1" onClick={() => setSidebarOpen(false)} />
+              </>
+            )}
           </div>
         )}
 
-        {/* Drawers & Modals */}
-        {flowOpen && (
-          <NotificationFlowDrawer
-            open={flowOpen}
-            initialStage={flowInitialStage}
-            theme={state.profile.theme}
-            profile={state.profile}
-            tonightPlan={state.tonightPlan}
-            tonightCapsule={state.tonightCapsule ?? null}
-            latestWakeTime={state.latestWakeEvent.wakeTime}
-            notifications={notifications}
-            onClose={() => setFlowOpen(false)}
-            onSimulateWake={handleSimulateWake}
-            onSelectTonightPlan={handleSelectTonightPlan}
-            onScheduleDdlToday={(id) =>
-              handleDdlMutation({ action: "schedule_today", id })
-            }
-            onCompleteWinddown={handleCompleteWinddown}
-            onSendRealPush={handleSendRealPush}
-          />
-        )}
+        {/* Drawers & Modals（挂载常驻，由 open 驱动进出场动画） */}
+        <NotificationFlowDrawer
+          open={flowOpen}
+          initialStage={flowInitialStage}
+          theme={state.profile.theme}
+          profile={state.profile}
+          tonightPlan={state.tonightPlan}
+          tonightCapsule={state.tonightCapsule ?? null}
+          latestWakeTime={state.latestWakeEvent.wakeTime}
+          notifications={notifications}
+          onClose={() => setFlowOpen(false)}
+          onSimulateWake={handleSimulateWake}
+          onSelectTonightPlan={handleSelectTonightPlan}
+          onScheduleDdlToday={(id) =>
+            handleDdlMutation({ action: "schedule_today", id })
+          }
+          onCompleteWinddown={handleCompleteWinddown}
+          onSendRealPush={handleSendRealPush}
+        />
 
-        {importOpen && (
-          <ImportDdlModal
-            open={importOpen}
-            theme={state.profile.theme}
-            onClose={() => setImportOpen(false)}
-            onImport={handleImportDdl}
-          />
-        )}
+        <ImportDdlModal
+          open={importOpen}
+          theme={state.profile.theme}
+          onClose={() => setImportOpen(false)}
+          onImport={handleImportDdl}
+        />
 
-        {settingsOpen && (
-          <SettingsSheet
-            open={settingsOpen}
-            profile={state.profile}
-            reasonPresets={state.reasonPresets}
-            onClose={() => setSettingsOpen(false)}
-            onSaveSettings={handleSaveSettings}
-            onAddCustomPresetAction={handleAddCustomPresetAction}
-            onOpenAndroidInstall={() => setAndroidInstallOpen(true)}
-            onReplaySplash={() => setShowSplash(true)}
-          />
-        )}
+        <SettingsSheet
+          open={settingsOpen}
+          profile={state.profile}
+          reasonPresets={state.reasonPresets}
+          onClose={() => setSettingsOpen(false)}
+          onSaveSettings={handleSaveSettings}
+          onAddCustomPresetAction={handleAddCustomPresetAction}
+          onOpenAndroidInstall={() => setAndroidInstallOpen(true)}
+          onReplaySplash={() => setShowSplash(true)}
+        />
 
-        {androidInstallOpen && (
-          <AndroidInstallSheet
-            open={androidInstallOpen}
-            theme={state.profile.theme}
-            canPromptPwaInstall={canPromptPwaInstall}
-            isStandaloneOrApk={isInstalledAndroidOrStandalone}
-            onTriggerPwaInstall={handleTriggerPwaInstall}
-            onClose={() => setAndroidInstallOpen(false)}
-          />
-        )}
+        <AndroidInstallSheet
+          open={androidInstallOpen}
+          theme={state.profile.theme}
+          canPromptPwaInstall={canPromptPwaInstall}
+          isStandaloneOrApk={isInstalledAndroidOrStandalone}
+          onTriggerPwaInstall={handleTriggerPwaInstall}
+          onClose={() => setAndroidInstallOpen(false)}
+        />
       </div>
     </div>
   );

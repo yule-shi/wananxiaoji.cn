@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import {CalendarEffortLabel} from './CalendarEffortLabel';
 import {
-  buildCalendarCellShortStatus,
   buildCalendarCellStatus,
   formatWearableLabel,
 } from "@/lib/sleep-app/copy-engine";
@@ -21,17 +21,11 @@ interface SleepCalendarViewProps {
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
-export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProps) {
+export function SleepCalendarView({ calendarDays }: SleepCalendarViewProps) {
   const latestDate =
     calendarDays[calendarDays.length - 1]?.date || getShanghaiDateStr(new Date());
   const [cursorYm, setCursorYm] = useState(latestDate.slice(0, 7));
   const [selectedDate, setSelectedDate] = useState(latestDate);
-
-  const isNight = theme === "night";
-  const cardBase = isNight
-    ? "border-[#282C35] bg-[#1B1E24] text-[#EFECE6]"
-    : "border-[#E7E3DA] bg-white text-[#1C1B18]";
-  const mutedText = isNight ? "text-[#9D9890]" : "text-[#6E6A63]";
 
   const { year, month, cells, stats, recordMap } = useMemo(() => {
     const [yStr, mStr] = cursorYm.split("-");
@@ -96,22 +90,25 @@ export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProp
     [calendarDays],
   );
 
+  const cellTone = (rec: SleepDayRecord | null) => {
+    if (!rec) return { background: "var(--bg-subtle)", color: "var(--text-3)", border: "var(--border)" };
+    if (rec.isEarlySleep) return { background: "var(--green-soft)", color: "var(--green-text)", border: "transparent" };
+    if (rec.isGentleShiftWin || rec.actionCompleted)
+      return { background: "var(--amber-soft)", color: "var(--amber-text)", border: "var(--amber-border)" };
+    return { background: "var(--amber-soft)", color: "var(--text-2)", border: "transparent" };
+  };
+
   return (
     <div className="min-w-0 space-y-3.5 pb-6" data-testid="calendar-page">
-      <section className={`min-w-0 rounded-2xl border p-4 ${cardBase}`}>
+      <section className="card min-w-0 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">睡眠习惯日历</h2>
-            <p className={`text-xs ${mutedText}`}>早睡标绿，前移或收尾标暖，每晚尝试都算数</p>
-          </div>
+          <h2 className="text-base font-semibold">日历</h2>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="上个月"
-              className={`rounded-lg border p-1.5 ${
-                isNight ? "border-[#2E323C] hover:bg-[#242830]" : "border-[#E5E1D8] hover:bg-[#F5F2EA]"
-              }`}
+              className="icon-btn h-8 w-8"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -122,9 +119,7 @@ export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProp
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="下个月"
-              className={`rounded-lg border p-1.5 ${
-                isNight ? "border-[#2E323C] hover:bg-[#242830]" : "border-[#E5E1D8] hover:bg-[#F5F2EA]"
-              }`}
+              className="icon-btn h-8 w-8"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -132,66 +127,36 @@ export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProp
         </div>
 
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div
-            className={`rounded-xl px-2 py-2 ${
-              isNight ? "bg-[#1A3528] text-[#BBF7D0]" : "bg-[#DCFCE7] text-[#14532D]"
-            }`}
-          >
-            <div className="text-base font-semibold">{stats.earlyCount}</div>
-            <div className="text-[11px]">本月早睡天</div>
+          <div className="rounded-xl px-2 py-2" style={{ background: "var(--green-soft)", color: "var(--green-text)" }}>
+            <div className="text-base font-semibold tabular-nums">{stats.earlyCount}</div>
+            <div className="text-[11px] opacity-90">早睡</div>
           </div>
-          <div
-            className={`rounded-xl px-2 py-2 ${
-              isNight ? "bg-[#242830] text-[#E5E1D8]" : "bg-[#F3EFE6] text-[#3F3B34]"
-            }`}
-          >
-            <div className="text-base font-semibold">{stats.actionDoneCount}</div>
-            <div className="text-[11px]">完成小动作</div>
+          <div className="rounded-xl px-2 py-2" style={{ background: "var(--amber-soft)", color: "var(--amber-text)" }}>
+            <div className="text-base font-semibold tabular-nums">{stats.actionDoneCount}</div>
+            <div className="text-[11px] opacity-90">完成收尾</div>
           </div>
-          <div
-            className={`rounded-xl px-2 py-2 ${
-              isNight ? "bg-[#26221E] text-[#E6D7C3]" : "bg-[#F5EFE6] text-[#5C4B3B]"
-            }`}
-          >
-            <div className="text-base font-semibold">{stats.experienceCount}</div>
-            <div className="text-[11px]">积累经验天</div>
+          <div className="rounded-xl px-2 py-2" style={{ background: "var(--bg-subtle)", color: "var(--text-2)" }}>
+            <div className="text-base font-semibold tabular-nums">{stats.experienceCount}</div>
+            <div className="text-[11px] opacity-90">记经验</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-medium opacity-70">
+        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs font-medium">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="py-1">
+            <div key={w} className="faint py-1">
               {w}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
+        <div className="mt-1 grid grid-cols-7 gap-1">
           {cells.map((cell) => {
             if (cell.dayNum === null) {
-              return <div key={cell.key} className="h-14" />;
+              return <div key={cell.key} className="h-[76px]" />;
             }
             const rec = cell.record;
             const isSelected = cell.dateStr === selectedDate;
-            let cellStyle = isNight
-              ? "bg-[#15171C] border-[#262A33] text-[#9D9890]"
-              : "bg-[#FAF9F5] border-[#EBE7DE] text-[#6E6A63]";
-
-            if (rec) {
-              if (rec.isEarlySleep) {
-                cellStyle = isNight
-                  ? "bg-[#1A3528] border-[#2C5B42] text-[#BBF7D0]"
-                  : "bg-[#DCFCE7] border-[#A7F3D0] text-[#14532D]";
-              } else if (rec.isGentleShiftWin || rec.actionCompleted) {
-                cellStyle = isNight
-                  ? "bg-[#2A2418] border-[#4A7C59] text-[#F5E1BE]"
-                  : "bg-[#FEF7E6] border-[#6FA480] text-[#5B451D]";
-              } else {
-                cellStyle = isNight
-                  ? "bg-[#26221E] border-[#3D352E] text-[#E6D7C3]"
-                  : "bg-[#F5EFE6] border-[#E6DCCD] text-[#5C4B3B]";
-              }
-            }
+            const tone = cellTone(rec);
 
             return (
               <button
@@ -199,138 +164,96 @@ export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProp
                 type="button"
                 onClick={() => setSelectedDate(cell.dateStr)}
                 data-testid={`calendar-cell-${cell.dateStr}`}
-                className={`flex h-14 flex-col justify-between rounded-lg border p-1 text-left transition ${cellStyle} ${
-                  isSelected
-                    ? isNight
-                      ? "ring-2 ring-current ring-offset-1 ring-offset-[#1B1E24]"
-                      : "ring-2 ring-current ring-offset-1 ring-offset-white"
-                    : ""
+                aria-label={`${cell.dateStr}${rec ? ` ${rec.actionLabel}，${buildCalendarCellStatus(rec)}` : ""}`}
+                title={rec?`${rec.actionLabel} · ${buildCalendarCellStatus(rec)}`:undefined}
+                className={`flex h-[76px] min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border text-[13px] transition-transform active:scale-95 ${
+                  rec ? "font-medium" : ""
                 }`}
+                style={{
+                  ...tone,
+                  boxShadow: isSelected ? `0 0 0 2px var(--green)` : "none",
+                }}
               >
-                <div className="flex w-full items-center justify-between text-[11px] font-semibold leading-none">
-                  <span>{cell.dayNum}</span>
-                  {rec && (
-                    <span className="text-[10px]">
-                      {rec.actionCompleted ? "✓" : "记"}
-                    </span>
-                  )}
-                </div>
-                {rec && (
-                  <div className="w-full space-y-0.5 leading-tight">
-                    <p className="truncate text-[9px] font-medium">{rec.actionShortTag}</p>
-                    <p className="truncate text-[8px] opacity-85">
-                      {buildCalendarCellShortStatus(rec)}
-                    </p>
-                  </div>
-                )}
+                <span className="leading-none">{cell.dayNum}</span>
+                {rec && <CalendarEffortLabel record={rec}/>}
               </button>
             );
           })}
         </div>
       </section>
 
-      <section className={`min-w-0 rounded-2xl border p-4 ${cardBase}`} data-testid="calendar-day-detail">
+      <section className="card min-w-0 p-4" data-testid="calendar-day-detail">
         {selectedRecord ? (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{selectedRecord.date} 当晚记录</h3>
+              <h3 className="text-sm font-semibold">{selectedRecord.date.slice(5)} 当晚</h3>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                className="badge font-medium"
+                style={
                   selectedRecord.isEarlySleep
-                    ? isNight
-                      ? "bg-[#1A3528] text-[#BBF7D0]"
-                      : "bg-[#DCFCE7] text-[#166534]"
+                    ? { background: "var(--green-soft)", color: "var(--green-text)" }
                     : selectedRecord.isGentleShiftWin || selectedRecord.actionCompleted
-                      ? isNight
-                        ? "bg-[#2A2418] text-[#F5E1BE]"
-                        : "bg-[#FEF7E6] text-[#5B451D]"
-                      : isNight
-                        ? "bg-[#26221E] text-[#E6D7C3]"
-                        : "bg-[#F5EFE6] text-[#5C4B3B]"
-                }`}
+                      ? { background: "var(--amber-soft)", color: "var(--amber-text)" }
+                      : { background: "var(--bg-subtle)", color: "var(--text-2)" }
+                }
               >
                 {selectedRecord.isEarlySleep
                   ? "早睡"
                   : selectedRecord.isGentleShiftWin
                     ? "顺势前移"
                     : selectedRecord.actionCompleted
-                      ? "已完成收尾"
-                      : "积累经验"}{" "}
-                - 入睡 {selectedRecord.bedtime}
+                      ? "完成收尾"
+                      : "记经验"}{" "}
+                · 入睡 {selectedRecord.bedtime}
               </span>
             </div>
-            <p className="text-sm break-words">今夜小动作：{selectedRecord.actionLabel}</p>
-            <p className={`text-xs ${mutedText}`}>
-              状态反馈：
-              <span className="font-medium">
-                {buildCalendarCellStatus(selectedRecord)}
-              </span>
-              {" | "}记录来源：{formatWearableLabel(selectedRecord.wearableSource)}
-              {selectedRecord.morningEnergy
-                ? ` | 次日体感：${getMorningEnergyLabel(selectedRecord.morningEnergy)}`
-                : ""}
+            <p className="text-sm break-words">{selectedRecord.actionLabel}</p>
+            <p className="muted text-xs">
+              {buildCalendarCellStatus(selectedRecord)} · {formatWearableLabel(selectedRecord.wearableSource)}
+              {selectedRecord.morningEnergy ? ` · 次日${getMorningEnergyLabel(selectedRecord.morningEnergy)}` : ""}
             </p>
           </div>
         ) : (
-          <p className={`text-xs ${mutedText}`}>
-            {selectedDate} 暂无睡前记录。点击有颜色的日期格子可查看那天做出的努力与结果。
-          </p>
+          <p className="muted text-sm">{selectedDate.slice(5)} 没有记录</p>
         )}
       </section>
 
       <section
-        className={`min-w-0 rounded-2xl border p-4 ${cardBase}`}
+        className="card min-w-0 p-4"
         data-testid="calendar-personal-proof"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">我的体感印证</h3>
-          <span className={`text-[11px] ${mutedText}`}>
-            已记 {personalProof.totalRatedDays} 天
-          </span>
+          <h3 className="text-sm font-semibold">体感对照</h3>
+          <span className="faint text-xs">已记 {personalProof.totalRatedDays} 晚</span>
         </div>
         {personalProof.hasEnoughData &&
         personalProof.goodHabitFreshPct !== null &&
         personalProof.baselineFreshPct !== null ? (
           <>
-            <p className={`mt-1.5 text-xs leading-relaxed break-words ${mutedText}`}>
-              {personalProof.summaryLine ||
-                "最近几晚的晨起体感对照已就绪，继续按自己的节奏记录就好。"}
-            </p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-              <div
-                className={`rounded-xl px-2.5 py-2 ${
-                  isNight ? "bg-[#1A3528] text-[#BBF7D0]" : "bg-[#DCFCE7] text-[#14532D]"
-                }`}
-              >
-                <div className="text-base font-semibold">
+              <div className="rounded-xl px-2.5 py-2" style={{ background: "var(--green-soft)", color: "var(--green-text)" }}>
+                <div className="text-base font-semibold tabular-nums">
                   {personalProof.goodHabitFreshPct}%
                 </div>
-                <div className="text-[11px]">早睡或收尾次日清爽</div>
+                <div className="text-[11px] opacity-90">早睡或收尾后 · {personalProof.goodHabitCount}晚</div>
               </div>
-              <div
-                className={`rounded-xl px-2.5 py-2 ${
-                  isNight ? "bg-[#26221E] text-[#E6D7C3]" : "bg-[#F5EFE6] text-[#5C4B3B]"
-                }`}
-              >
-                <div className="text-base font-semibold">
+              <div className="rounded-xl px-2.5 py-2" style={{ background: "var(--amber-soft)", color: "var(--amber-text)" }}>
+                <div className="text-base font-semibold tabular-nums">
                   {personalProof.baselineFreshPct}%
                 </div>
-                <div className="text-[11px]">未完成晚睡次日清爽</div>
+                <div className="text-[11px] opacity-90">其余夜晚后 · {personalProof.baselineCount}晚</div>
               </div>
             </div>
+            {personalProof.summaryLine?.trim() && (
+              <p className="muted mt-2.5 break-words text-xs leading-relaxed">
+                {personalProof.summaryLine}
+              </p>
+            )}
           </>
         ) : (
-          <div
-            data-testid="calendar-proof-progress"
-            className={`mt-2.5 space-y-2 rounded-xl border px-3 py-2.5 ${
-              isNight
-                ? "border-[#2D323C] bg-[#15181D]"
-                : "border-[#ECE8DF] bg-[#FAF9F5]"
-            }`}
-          >
-            <p className={`text-xs leading-relaxed break-words ${mutedText}`}>
-              {personalProof.summaryLine?.trim() ||
-                "明早醒来随手点一下体感，慢慢积累属于你自己的真实节奏印证"}
+          <div className="card-sub mt-2.5 space-y-2 px-3 py-2.5">
+            <p className="muted break-words text-xs leading-relaxed">
+              {personalProof.summaryLine?.trim() || "每晚顺手点一下体感，攒够就能看到你自己的对照"}
             </p>
             <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
               {[0, 1, 2, 3, 4, 5].map((slot) => {
@@ -338,27 +261,12 @@ export function SleepCalendarView({ theme, calendarDays }: SleepCalendarViewProp
                 return (
                   <span
                     key={slot}
-                    className={`h-1.5 rounded-full transition-colors ${
-                      filled
-                        ? isNight
-                          ? "bg-[#5D8A6B]"
-                          : "bg-[#4E7A5B]"
-                        : isNight
-                          ? "bg-[#282D36]"
-                          : "bg-[#E5E0D5]"
-                    }`}
+                    className="h-1.5 rounded-full transition-colors"
+                    style={{ background: filled ? "var(--green)" : "var(--border)" }}
                   />
                 );
               })}
             </div>
-            {personalProof.totalRatedDays > 0 &&
-              typeof personalProof.goodHabitCount === "number" &&
-              typeof personalProof.baselineCount === "number" && (
-                <p className={`text-[11px] ${mutedText}`}>
-                  当前进度：早睡或收尾 {personalProof.goodHabitCount} 晚，其余夜晚{" "}
-                  {personalProof.baselineCount} 晚
-                </p>
-              )}
           </div>
         )}
       </section>

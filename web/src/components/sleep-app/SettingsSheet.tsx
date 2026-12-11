@@ -10,6 +10,7 @@ import type {
   SleepAppState,
   WearableSource,
 } from "@/lib/sleep-app/types";
+import { Sheet, SheetHeader, SheetPanel } from "./ui";
 
 interface SettingsSheetProps {
   open: boolean;
@@ -57,20 +58,6 @@ export function SettingsSheet({
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [savedError, setSavedError] = useState(false);
 
-  if (!open) return null;
-
-  const isNight = profile.theme === "night";
-  const panelStyle = isNight
-    ? "border-[#2B303A] bg-[#181B21] text-[#EFECE6]"
-    : "border-[#E5E1D8] bg-white text-[#1C1B18]";
-  const subCard = isNight
-    ? "border-[#2D323C] bg-[#13161B] text-[#DFDCD4]"
-    : "border-[#EAE6DD] bg-[#FAF9F5] text-[#2B2924]";
-  const inputStyle = isNight
-    ? "border-[#303540] bg-[#12151A] text-[#EFECE6]"
-    : "border-[#E3DFD6] bg-white text-[#1C1B18]";
-  const mutedText = isNight ? "text-[#9D9890]" : "text-[#6E6A63]";
-
   const handleSaveTimesAndPush = async () => {
     const res = await onSaveSettings({
       windDownTime,
@@ -83,7 +70,7 @@ export function SettingsSheet({
     });
     if (res.ok) {
       setSavedError(false);
-      setSavedMsg("设置已保存");
+      setSavedMsg("已保存");
     } else {
       setSavedError(true);
       setSavedMsg(res.error || "保存失败，请检查输入");
@@ -99,7 +86,7 @@ export function SettingsSheet({
       setNtfyTopic(res.state.profile.pushChannels.ntfyTopic);
       setCustomReasonId(res.state.reasonPresets[0]?.id || "ddl_rush");
       setSavedError(false);
-      setSavedMsg("已恢复默认示例数据");
+      setSavedMsg("已恢复示例数据");
     } else if (!res.ok) {
       setSavedError(true);
       setSavedMsg(res.error || "恢复失败");
@@ -113,108 +100,72 @@ export function SettingsSheet({
     if (res.ok) {
       setCustomActionLabel("");
       setSavedError(false);
-      const targetName =
-        reasonPresets.find((r) => r.id === customReasonId)?.shortLabel || "当前";
-      setSavedMsg(`已添加到「${targetName}」预设动作`);
+      setSavedMsg("已加入");
     } else {
       setSavedError(true);
-      setSavedMsg(res.error || "添加失败，请换一句更自然的表达");
+      setSavedMsg(res.error || "添加失败");
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      data-testid="settings-sheet"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className={`max-h-[90dvh] w-full max-w-[420px] space-y-4 overflow-x-clip overflow-y-auto rounded-2xl border p-4 shadow-xl ${isNight ? "border-[#303742] bg-[#181E29]" : "border-[#E8E4D8] bg-[#FFFEFA]"}`}>
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold">设置</h3>
-          <button type="button" onClick={onClose} aria-label="关闭" className="p-1 opacity-70">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+  const openNative = (label: string, method: string) => {
+    const native = (window as any).WananNative;
+    if (typeof native?.[method] === "function") native[method]();
+    else { setSavedError(true); setSavedMsg("系统功能尚未加载，请重新打开 App。"); }
+  };
 
-        <section className={`space-y-2 rounded-2xl border p-3.5 ${subCard}`} data-testid="native-features">
-          <p className="text-xs font-medium">通知、小部件与数据</p>
-          <p className={`text-[11px] ${mutedText}`}>晚安小记·国内版 1.6.3-cn</p>
+  return (
+    <Sheet open={open} onClose={onClose} testId="settings-sheet">
+      <SheetPanel testId="settings-panel">
+        <SheetHeader title="设置" onClose={onClose} />
+
+        <section className="card-sub mt-4 space-y-2.5 p-3.5" data-testid="native-features">
+          <p className="text-xs font-medium">手机功能</p>
+          <p className="faint text-[11px]">晚安小记·国内版 1.6.4-cn</p>
           <div className="flex flex-wrap gap-2">
             {[
               ["通知与提醒", "openNotifications"], ["添加日程小部件", "addAgendaWidget"],
               ["校园连接：早八／考试／预约／学习通", "openCampusConnections"],
               ["小米睡眠自动同步", "openXiaomi"], ["云端同步与换机", "openCloud"],
-            ].map(([label, method]) => <button type="button" key={method} className="rounded-xl border px-3 py-2 text-xs" onClick={() => {
-              const native = (window as any).WananNative;
-              if (typeof native?.[method] === "function") native[method]();
-              else { setSavedError(true); setSavedMsg("系统功能尚未加载，请确认打开的是国内版 App 并重新打开。"); }
-            }}>{label}</button>)}
+            ].map(([label, method]) => <button type="button" key={method} className="btn btn-outline h-9 min-h-0 text-xs" onClick={() => openNative(label, method)}>{label}</button>)}
           </div>
-          <p className={`text-[11px] ${mutedText}`}>点击对应按钮连接；选择手环品牌只会调整偏好。</p>
         </section>
 
-        {/* Navigation Scheme Comparison A vs B */}
-        <section className={`space-y-2 rounded-2xl border p-3.5 ${subCard}`}>
-          <p className="text-xs font-medium">页面切换方式（可随时切换对比体验）</p>
-          <div className="grid grid-cols-2 gap-2 text-xs">
+        <section className="card-sub mt-3 space-y-2.5 p-3.5">
+          <p className="text-xs font-medium">页面切换</p>
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => onSaveSettings({ navScheme: "dots" })}
               data-testid="choose-nav-dots"
-              className={`rounded-xl border px-3 py-2 text-left transition ${
-                profile.navScheme === "dots"
-                  ? isNight
-                    ? "border-[#5D8A6B] bg-[#1A3528] text-[#C4F0D2]"
-                    : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                  : inputStyle
-              }`}
+              className={`chip h-auto min-h-[40px] ${profile.navScheme === "dots" ? "chip-on" : ""}`}
             >
-              方案 A：底部三圆点 + 左滑右滑
+              底部圆点 · 左右滑动
             </button>
             <button
               type="button"
               onClick={() => onSaveSettings({ navScheme: "sidebar" })}
               data-testid="choose-nav-sidebar"
-              className={`rounded-xl border px-3 py-2 text-left transition ${
-                profile.navScheme === "sidebar"
-                  ? isNight
-                    ? "border-[#5D8A6B] bg-[#1A3528] text-[#C4F0D2]"
-                    : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                  : inputStyle
-              }`}
+              className={`chip h-auto min-h-[40px] ${profile.navScheme === "sidebar" ? "chip-on" : ""}`}
             >
-              方案 B：左上角侧边栏切换
+              左上角侧边栏
             </button>
           </div>
         </section>
 
-        {/* Visual Theme & Splash Replay */}
-        <section className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3.5 ${subCard}`}>
+        <section className="card-sub mt-3 flex flex-wrap items-center justify-between gap-2 p-3.5">
           <div className="flex items-center gap-2 text-xs">
-            <span className={mutedText}>界面色调：</span>
+            <span className="muted">色调</span>
             <button
               type="button"
               onClick={() => onSaveSettings({ theme: "warm" })}
-              className={`rounded-lg border px-2.5 py-1 ${
-                profile.theme === "warm"
-                  ? "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                  : inputStyle
-              }`}
+              className={`chip h-8 min-h-0 ${profile.theme === "warm" ? "chip-on" : ""}`}
             >
               暖纸白
             </button>
             <button
               type="button"
               onClick={() => onSaveSettings({ theme: "night" })}
-              className={`rounded-lg border px-2.5 py-1 ${
-                profile.theme === "night"
-                  ? "border-[#5D8A6B] bg-[#1A3528] text-[#C4F0D2] font-medium"
-                  : inputStyle
-              }`}
+              className={`chip h-8 min-h-0 ${profile.theme === "night" ? "chip-on" : ""}`}
             >
               夜间柔黑
             </button>
@@ -227,57 +178,50 @@ export function SettingsSheet({
               onReplaySplash();
             }}
             data-testid="replay-splash-btn"
-            className="text-xs underline underline-offset-2 opacity-80"
+            className="faint text-xs underline underline-offset-2"
           >
-            重播 5 秒开屏日历
+            重播开屏日历
           </button>
         </section>
 
-        {/* Bedtime Times & Wearable Source */}
-        <section className={`space-y-3 rounded-2xl border p-3.5 ${subCard}`}>
+        <section className="card-sub mt-3 space-y-3 p-3.5">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <label className="min-w-0 space-y-1">
-              <span className={mutedText}>收拾上床提醒时间</span>
+              <span className="muted">上床提醒时间</span>
               <input
                 type="time"
                 value={windDownTime}
                 onChange={(e) => setWindDownTime(e.target.value)}
-                className={`w-full min-w-0 rounded-xl border px-2.5 py-1.5 text-xs ${inputStyle}`}
+                className="field"
               />
             </label>
             <label className="min-w-0 space-y-1">
-              <span className={mutedText}>早睡标绿截止线</span>
+              <span className="muted">早睡线</span>
               <input
                 type="time"
                 value={targetBedtime}
                 onChange={(e) => setTargetBedtime(e.target.value)}
-                className={`w-full min-w-0 rounded-xl border px-2.5 py-1.5 text-xs ${inputStyle}`}
+                className="field"
               />
             </label>
           </div>
 
           <div className="space-y-1.5">
-            <span className={`text-xs ${mutedText}`}>常用手环 / 手表：</span>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
+            <span className="muted text-xs">常用手环 / 手表</span>
+            <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
                   { id: "apple_watch", label: "Apple Watch" },
                   { id: "xiaomi_band", label: "小米手环" },
                   { id: "huawei_band", label: "华为手环" },
-                  { id: "phone_wakeup", label: "仅用手机感知" },
+                  { id: "phone_wakeup", label: "仅用手机" },
                 ] as const
               ).map((b) => (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => onSaveSettings({ wearableBrand: b.id })}
-                  className={`rounded-xl border px-2.5 py-1.5 text-left ${
-                    profile.wearableBrand === b.id
-                      ? isNight
-                        ? "border-[#5D8A6B] bg-[#1A3528] text-[#C4F0D2]"
-                        : "border-[#4B7958] bg-[#E8F4EB] text-[#1C472A] font-medium"
-                      : inputStyle
-                  }`}
+                  className={`chip min-h-[38px] ${profile.wearableBrand === b.id ? "chip-on" : ""}`}
                 >
                   {b.label}
                 </button>
@@ -286,13 +230,12 @@ export function SettingsSheet({
           </div>
         </section>
 
-        {/* Customize Micro-actions for morning zero-typing choices */}
-        <section className={`space-y-2.5 rounded-2xl border p-3.5 ${subCard}`}>
-          <p className="text-xs font-medium">补充各情况的备选小动作（方便早上直接勾选）</p>
+        <section className="card-sub mt-3 space-y-2.5 p-3.5">
+          <p className="text-xs font-medium">自定义收尾动作</p>
           <select
             value={customReasonId}
             onChange={(e) => setCustomReasonId(e.target.value)}
-            className={`w-full min-w-0 max-w-full rounded-xl border px-2.5 py-2 text-xs ${inputStyle}`}
+            className="field"
           >
             {reasonPresets.map((r) => (
               <option key={r.id} value={r.id}>
@@ -305,16 +248,14 @@ export function SettingsSheet({
               type="text"
               value={customActionLabel}
               onChange={(e) => setCustomActionLabel(e.target.value)}
-              placeholder="例如：把平板拿去客厅充电..."
-              className={`min-w-0 flex-1 rounded-xl border px-3 py-1.5 text-xs ${inputStyle}`}
+              placeholder="例如：把平板拿去客厅充电"
+              className="field flex-1"
             />
             <button
               type="button"
               onClick={handleAddPreset}
               disabled={!customActionLabel.trim()}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40 ${
-                isNight ? "bg-[#3C6E4D]" : "bg-[#2F5E40]"
-              }`}
+              className="btn btn-primary shrink-0 disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>加入</span>
@@ -322,8 +263,7 @@ export function SettingsSheet({
           </div>
         </section>
 
-        {/* Android APK Download & Classmate Share */}
-        {!(window as any).WananNative && <section className={`rounded-2xl border p-3.5 ${subCard}`}>
+        {!(window as any).WananNative && <section className="card-sub mt-3 p-3.5">
           <button
             type="button"
             onClick={() => {
@@ -331,47 +271,31 @@ export function SettingsSheet({
               onOpenAndroidInstall();
             }}
             data-testid="settings-open-android-install-btn"
-            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition ${inputStyle}`}
+            className="btn btn-outline h-auto w-full justify-between py-2.5 text-left"
           >
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-xs font-medium">
-                <Smartphone
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isNight ? "text-[#7EA98C]" : "text-[#2F5E40]"
-                  }`}
-                />
-                <span>下载安卓安装包 (.apk) / 分享给同学</span>
-              </p>
-              <p className={`mt-0.5 text-[11px] ${mutedText}`}>
-                轻量包不到 1MB，也支持免安装 3 秒装到桌面
-              </p>
-            </div>
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                isNight ? "bg-[#1A3528] text-[#9AD4AD]" : "bg-[#E8F4EB] text-[#2F5E40]"
-              }`}
-            >
-              打开
+            <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+              <Smartphone className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--green-text)" }} />
+              <span>下载安卓 App / 分享给同学</span>
             </span>
+            <span className="badge badge-green shrink-0 font-medium">打开</span>
           </button>
         </section>}
 
-        {/* Cross-platform Push Endpoints */}
-        <section className={`space-y-2.5 rounded-2xl border p-3.5 ${subCard}`}>
-          <p className="text-xs font-medium">全端睡前推送配置（手机 / 平板 / 电脑，可选）</p>
+        <section className="card-sub mt-3 space-y-2.5 p-3.5">
+          <p className="text-xs font-medium">其他推送渠道（可选）</p>
           <input
             type="url"
             value={barkUrl}
             onChange={(e) => setBarkUrl(e.target.value)}
-            placeholder="苹果设备 Bark 推送地址，如 https://api.day.app/你的Key"
-            className={`w-full rounded-xl border px-3 py-1.5 text-xs ${inputStyle}`}
+            placeholder="iPhone Bark 推送地址"
+            className="field"
           />
           <input
             type="text"
             value={ntfyTopic}
             onChange={(e) => setNtfyTopic(e.target.value)}
-            placeholder="安卓/电脑/平板 ntfy 频道名，如 sjtu-sleep-2026"
-            className={`w-full rounded-xl border px-3 py-1.5 text-xs ${inputStyle}`}
+            placeholder="ntfy 频道名（安卓 / 电脑）"
+            className="field"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-3">
@@ -380,7 +304,7 @@ export function SettingsSheet({
                 onClick={async () => {
                   const res = await onSaveSettings({ startFresh: true });
                   if (res.ok) {
-                    setSavedMsg("已清空示例数据，今晚就是你的第一晚");
+                    setSavedMsg("已清空示例，今晚是第一晚");
                     setSavedError(false);
                   } else {
                     setSavedError(true);
@@ -388,29 +312,26 @@ export function SettingsSheet({
                   }
                 }}
                 data-testid="start-fresh-btn"
-                className={`text-xs underline underline-offset-2 ${
-                  isNight ? "text-[#9AD4AD]" : "text-[#2F5E40]"
-                }`}
+                className="text-xs underline underline-offset-2"
+                style={{ color: "var(--green-text)" }}
               >
-                清空示例，开始真实记录
+                清空示例
               </button>
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className={`inline-flex items-center gap-1 text-xs underline underline-offset-2 ${mutedText}`}
+                className="faint inline-flex items-center gap-1 text-xs underline underline-offset-2"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>恢复默认示例</span>
+                <span>恢复示例</span>
               </button>
             </div>
             <button
               type="button"
               onClick={handleSaveTimesAndPush}
-              className={`rounded-xl px-4 py-1.5 text-xs font-medium text-white ${
-                isNight ? "bg-[#3C6E4D]" : "bg-[#2F5E40]"
-              }`}
+              className="btn btn-primary h-9 min-h-0"
             >
-              保存时间与推送
+              保存
             </button>
           </div>
         </section>
@@ -419,20 +340,13 @@ export function SettingsSheet({
           <p
             role={savedError ? "alert" : "status"}
             data-testid="settings-feedback-msg"
-            className={`text-center text-xs font-medium break-words ${
-              savedError
-                ? isNight
-                  ? "text-[#F3C6BA]"
-                  : "text-[#8C3B28]"
-                : isNight
-                  ? "text-[#9AD4AD]"
-                  : "text-[#2F5E40]"
-            }`}
+            className="anim-pop mt-3 text-center text-xs font-medium break-words"
+            style={{ color: savedError ? "var(--red-text)" : "var(--green-text)" }}
           >
             {savedMsg}
           </p>
         )}
-      </div>
-    </div>
+      </SheetPanel>
+    </Sheet>
   );
 }

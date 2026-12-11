@@ -1,14 +1,24 @@
-# 晚安小记 · 国内版 1.6.3
+# 晚安小记 · 国内版 1.6.4
 
-[下载安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.3/wanan-xiaoji-cn-1.6.3.apk) · [下载源码包](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.3/wanan-xiaoji-cn-1.6.3-source.zip)
+[下载安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.4/wanan-xiaoji-cn-1.6.4.apk) · [下载源码包](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.4/wanan-xiaoji-cn-1.6.4-source.zip)
 
-本版修复空白预约记录和状态误显示；新增导入内容/时间核对、明确考试标识及提前一周提醒，移除单条「这次不提醒」按钮。三个页面仍是「今晚」「日历」「待办」。页面和日常逻辑打进 APK，联网启动不依赖 Vercel；断网保留原离线安抚页。
+本版整合 [PR #1](https://github.com/yule-shi/wananxiaoji.cn/pull/1) 的新版界面与 1.6.3 全部功能。三个页面仍是「今晚」「日历」「待办」。页面和日常逻辑打进 APK，联网启动不依赖 Vercel；断网保留原离线安抚页。
 
 ## 安装
 
-应用 ID：`com.sjtu.wananxiaoji.cn`。版本 `1.6.3-cn`，versionCode `109`，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
+应用 ID：`com.sjtu.wananxiaoji.cn`。版本 `1.6.4-cn`，versionCode `110`，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
 
 右上角齿轮 → 设置顶部「通知、小部件与数据」。可进入通知、日程小部件、小米、云端及「校园连接：早八／考试／预约／学习通」。品牌偏好选项不能代替数据连接。
+
+## 1.6.4 的界面整合
+
+- 合入 Chang-Yo 提交的 PR #1（`f90040232fbcca28593ddd24395a0770c5e1d751`）：统一卡片、按钮、表单与弹层；暖纸白和夜间柔黑共用样式；弹层及侧栏增加轻动画，尊重系统减少动态效果设置。版本和云端状态收进设置。
+- 保留 1.6.3 的日程规则、核对流程、通知、小部件、校园连接、小米实验同步、云端和本机记录。原生 Java 仅更新版本显示；未改变原生接口或存储结构。
+- 日历和五秒开屏继续在每个有记录的格子里显示动作摘要与「完成／经验」；点击日历格子能查看完整动作和反馈。
+- 考试编辑器才显示考试一周提醒说明，作业、预约不再混入该说明。
+- 体感对照注明需满六晚且两组各有至少两晚；展示实际分组样本数，准确说明「早睡或收尾」分组。对照文字随较高、较低、相同比例变化，不将个人记录描述为因果证明。
+
+这是功能整合更新，不代表真实账号接口在新手机上已经验收。小米、学习通、锁屏通知和桌面小部件仍需在用户设备上确认；原有实验接入限制见下文。
 
 ## 1.6.3 的日程修正
 
@@ -99,7 +109,7 @@
 
 由于用户暂时没有云服务账号，提供坚果云 WebDAV 配置入口。需要用户本人注册坚果云，并在其「第三方应用管理」中生成应用密码，再填入 App 的「云端同步与换机」。这里填写应用密码。
 
-连接后，记录文件写到账号根目录的 `wanan-xiaoji-state-v1.json`。同一个坚果云账号连接新设备后可以取回该文件。主页面会显示云端状态，看到「已同步到云端」才表示本次写入已完成。未配置前，编辑内容先保存在当前手机。
+连接后，记录文件写到账号根目录的 `wanan-xiaoji-state-v1.json`。同一个坚果云账号连接新设备后可以取回该文件。设置顶部会显示云端状态，看到「已同步到云端」才表示本次写入已完成。未配置前，编辑内容先保存在当前手机。
 
 保存后会合并短时间内的同步请求。手机和云端均发生改动时，会要求选择继续使用哪份记录，并保留另一份副本。覆盖云端文件采用 ETag 条件写入，避免另一台设备的同时修改被直接覆盖。部分网络错误时保留本机记录并显示重试提示。
 
@@ -114,7 +124,7 @@ https://help.jianguoyun.com/?p=5677
 
 前端：进入 `web`，`npm ci` 后 `npm run build`。产物写入 `android/assets/app`。Java/资源构建：配置 Android35 的 `ANDROID_JAR`、`BUILD_TOOLS`，ECJ3.38的 `ECJ_JAR`，以及原发布签名的 `SIGNING_KEYSTORE`、`SIGNING_PASSWORD_FILE`，运行 `bash android/build.sh /绝对路径/output.apk`。签名私钥与密码不在源码包内；同包名覆盖更新需要原签名。
 
-测试：`node tests/ddl-rules.cjs`；设置 `CHROME_BIN` 后可运行 `tests/phone-ui.cjs`。Java检查使用 org.json 与 ECJ/JDK，含 CampusDataCheck、StudyAtSjtuCheck、CampusNavigationCheck、CampusHttpCheck、ReminderPlanCheck、EarlyClassCheck 和 ChaoxingCheck。CampusNavigationCheck/ChaoxingCheck 可接受输出路径生成实际注入脚本，供 `tests/page-reader.cjs`、`tests/chaoxing-page.cjs` 做本地合成页面检查。
+测试：`node tests/ddl-rules.cjs`、`node tests/personal-proof.cjs`；设置 `CHROME_BIN` 后可运行 `tests/phone-ui.cjs`。Java检查使用 org.json 与 ECJ/JDK，含 CampusDataCheck、StudyAtSjtuCheck、CampusNavigationCheck、CampusHttpCheck、ReminderPlanCheck、EarlyClassCheck 和 ChaoxingCheck。CampusNavigationCheck/ChaoxingCheck 可接受输出路径生成实际注入脚本，供 `tests/page-reader.cjs`、`tests/chaoxing-page.cjs` 做本地合成页面检查。
 
 官方资料：
 
