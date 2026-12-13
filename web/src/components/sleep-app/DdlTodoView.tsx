@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ImportedReviewEditor } from "./ImportedReviewEditor";
 import { imported, needsReview, itemLabel, displayTitle, importedTime, examWeekEnabled } from "@/lib/sleep-app/import-review";
 import { Check, Download, Plus, Trash2 } from "lucide-react";
@@ -9,6 +9,8 @@ import { getShanghaiDateStr } from "@/lib/sleep-metrics";
 import { groupDdlItems } from "@/lib/sleep-app/ddl-sections";
 import type { AppDdlItem, AppTheme, DdlSource, ReviewDetails } from "@/lib/sleep-app/types";
 
+import {PlanTime} from "./SupportLine";
+import {localClock} from "@/lib/sleep-app/import-review";
 interface DdlTodoViewProps {
   theme: AppTheme;
   ddlItems: AppDdlItem[];
@@ -59,7 +61,10 @@ export function DdlTodoView({
   useEffect(() => { const timer = window.setInterval(() => setClock(new Date()), 60_000); return () => clearInterval(timer); }, []);
 
   const visibleItems = ddlItems.filter(i => !i.campusItem || needsReview(i) || i.completed || !i.endsAt || Date.parse(i.endsAt) >= clock.getTime());
-  const sections = useMemo(() => groupDdlItems(visibleItems, clock), [ddlItems, clock]);
+  const [showIncomplete, setShowIncomplete] = useState(false);
+  const incomplete = visibleItems.filter(i => i.kind === "reservation" && !i.completed && needsReview(i)
+    && (!i.title?.trim() || !i.startsAt || !i.endsAt));
+  const sections = groupDdlItems(showIncomplete ? visibleItems : visibleItems.filter(i => !incomplete.includes(i)), clock);
 
   const completedCount = ddlItems.filter((i) => i.completed).length;
 
@@ -120,6 +125,7 @@ export function DdlTodoView({
         </div>
       </section>
 
+      {(window as any).WananNative?.openTodoSources && <button type="button" className="btn btn-outline w-full text-xs" data-testid="todo-sources" onClick={()=>(window as any).WananNative.openTodoSources()}>待办来源 · Canvas、小米日历、笔记</button>}
       {(window as any).WananNative && <button className="faint text-left text-xs underline underline-offset-4" onClick={()=>(window as any).WananNative.openCampusConnections?.()} data-testid="todo-campus-connect">连接考试、预约和学习通</button>}
 
       {/* 快速添加 */}
@@ -175,8 +181,22 @@ export function DdlTodoView({
         </div>
       </form>
 
+      {incomplete.length > 0 && (
+        <section className="card p-3.5 text-sm" data-testid="incomplete-orders">
+          <p>有 {incomplete.length} 条场馆预约缺少名称或时段</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {(window as any).WananNative?.openCampusSource &&
+              <button type="button" className="btn btn-tonal min-h-0 h-8 text-xs"
+                onClick={() => (window as any).WananNative.openCampusSource('venues')}>重新读取预约</button>}
+            <button type="button" className="muted text-xs underline underline-offset-4"
+              aria-expanded={showIncomplete} onClick={() => setShowIncomplete(v => !v)}>
+              {showIncomplete ? "收起" : "展开核对"}
+            </button>
+          </div>
+        </section>
+      )}
       {/* 分组列表 */}
-      {sections.length === 0 ? (
+      {sections.length === 0 ? incomplete.length ? null : (
         <div className="card muted p-6 text-center text-sm">
           没有待办，今晚可以轻松收尾了。
         </div>
@@ -199,7 +219,7 @@ export function DdlTodoView({
                     type="button"
                     disabled={item.patternItem || needsReview(item)}
                     onClick={() => onToggleDdl(item.id)}
-                    aria-label={`标记完成：${item.title}`}
+                    aria-label={`标记完成：${displayTitle(item)}`}
                     data-testid={`ddl-toggle-${item.id}`}
                     className="-m-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                   >
@@ -221,18 +241,27 @@ export function DdlTodoView({
                         item.completed ? "line-through" : ""
                       }`}
                     >
-                      {itemLabel(item) && <span className="badge mr-1.5 inline-block no-underline" data-testid={'kind-'+item.id}>{itemLabel(item)}</span>}{displayTitle(item)}
+                      {item.kind === 'exam' ? (
+                        <strong className="font-semibold" data-testid={'kind-'+item.id}>{displayTitle(item)}</strong>
+                      ) : <>
+                        {itemLabel(item) && <span className="badge mr-1.5 inline-block no-underline" data-testid={'kind-'+item.id}>{itemLabel(item)}</span>}{displayTitle(item)}
+                      </>}
                     </p>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <span className="muted">{imported(item) ? importedTime(item) : formatDueRelativeLabel(item.dueAt)}</span>
                       {item.location && <span className="muted">{item.location}</span>}
-                      <span className="badge">{item.kind === "exam" ? "学在交大" : item.kind === "reservation" ? "交大场馆" : SOURCE_LABELS[item.source]}</span>
-                      {needsReview(item) && <span className="badge badge-amber">待核对</span>}
+                      <span className="badge">{item.kind === "exam" ? "学在交大" : item.kind === "reservation" ? "交大场馆" : item.syncOrigin==='android-cal'?'系统日历':item.syncOrigin==='shared-note'?'笔记待办':SOURCE_LABELS[item.source]}</span>
+                      {!item.completed && needsReview(item) && <span className="badge badge-amber">待核对</span>}
                       {item.kind === 'exam' && !needsReview(item) && <span className="faint">{examWeekEnabled() ? '考试提前一周提醒' : '考试一周提醒已关闭'}</span>}
+                      {item.venueIncomplete && !needsReview(item) && <span className="muted">本次详情未读全，沿用已核对记录</span>}
                       {item.sourceMissing && <span className="faint">来源暂未返回</span>}
                     </div>
 
+                    {item.scheduledToday&&!item.completed&&!needsReview(item)&&(window as any).WananNative?.scheduleSupport&&<div className="mt-1 text-xs">
+                      {item.scheduledAt&&<strong className="mr-2">今天 {localClock(item.scheduledAt).slice(11)}</strong>}
+                      <PlanTime id={item.id} date={getShanghaiDateStr(new Date())} initial={localClock(item.scheduledAt).slice(11)} editing/>
+                    </div>}
                     {!imported(item) && !item.campusItem && !item.dueAt && !item.completed && (
                       editingTime === item.id ? <div className="anim-rise mt-2 flex flex-wrap items-center gap-2">
                         <input aria-label="确认截止日期" type="date" value={confirmedDate} onChange={e => setConfirmedDate(e.target.value)} className="field w-auto flex-none text-xs" />
@@ -244,7 +273,7 @@ export function DdlTodoView({
                       </div> : <button type="button" className="muted mt-2 text-xs underline underline-offset-4" onClick={() => setEditingTime(item.id)}>确认截止时间</button>
                     )}
                     {imported(item) && (reviewEditing === item.id ? <ImportedReviewEditor key={item.id + item.reviewSource} item={item} onSave={onReviewImported} onClose={() => setReviewEditing(null)} /> : <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
-                      <button type="button" onClick={() => setReviewEditing(item.id)} data-testid={'review-' + item.id} className="underline underline-offset-4" style={{ color: "var(--green-text)" }}>{needsReview(item) ? '核对内容与时间' : '修改内容与时间'}</button>
+                      <button type="button" onClick={() => setReviewEditing(item.id)} data-testid={'review-' + item.id} className="underline underline-offset-4" style={{ color: "var(--green-text)" }}>{item.completed && item.source==='chaoxing' ? '查看或补充时间' : needsReview(item) ? '核对内容与时间' : '修改内容与时间'}</button>
                       {(window as any).WananNative?.openCampusSource && <button type="button" onClick={() => (window as any).WananNative.openCampusSource(item.source === 'chaoxing' ? 'chaoxing' : item.kind === 'exam' ? 'exams' : 'venues')} className="faint underline underline-offset-4">查看官方记录</button>}
                     </div>)}
                   </div>
@@ -255,7 +284,7 @@ export function DdlTodoView({
                         type="button"
                         onClick={() => onScheduleToday(item.id)}
                         aria-pressed={item.scheduledToday}
-                        aria-label={`${item.scheduledToday ? "撤销排到今天" : "排到今天"}：${item.title}`}
+                        aria-label={`${item.scheduledToday ? "撤销排到今天" : "排到今天"}：${displayTitle(item)}`}
                         data-testid={`ddl-schedule-${item.id}`}
                         className={`chip h-7 min-h-0 px-2 text-[11px] ${item.scheduledToday ? "chip-on" : ""}`}
                       >
@@ -266,7 +295,7 @@ export function DdlTodoView({
                     <button
                       type="button"
                       onClick={() => onDeleteDdl(item.id)}
-                      aria-label={`删除 ${item.title}`}
+                      aria-label={`删除 ${displayTitle(item)}`}
                       data-testid={`ddl-delete-${item.id}`}
                       className="rounded-lg p-1.5 faint transition-colors hover:text-[var(--red-text)]"
                     >

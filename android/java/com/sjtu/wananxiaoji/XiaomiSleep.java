@@ -32,6 +32,9 @@ final class XiaomiSleep {
                     JSONObject record=new JSONObject().put("date",day).put("start",start).put("end",end).put("minutes",minutes)
                             .put("bedtime",CLOCK.format(Instant.ofEpochSecond(start).atZone(SHANGHAI)))
                             .put("wakeTime",CLOCK.format(Instant.ofEpochSecond(end).atZone(SHANGHAI)));
+                    int deep=segment.optInt("sleep_deep_duration",-1),awake=segment.optInt("awake_count",-1);
+                    if(deep>=0&&deep<=minutes)record.put("xiaomiDeepMinutes",deep);
+                    if(awake>=0&&awake<=100)record.put("xiaomiAwakeCount",awake);
                     JSONObject prior=records.get(day);
                     if(prior==null||minutes>prior.optInt("minutes"))records.put(day,record);
                 }
@@ -54,6 +57,9 @@ final class XiaomiSleep {
             next.put("date",item.getKey()).put("bedtime",night.getString("bedtime")).put("wakeTime",night.getString("wakeTime"))
                     .put("wearableSource","xiaomi_band").put("isEarlySleep",nightMinutes(night.getString("bedtime"))<=nightMinutes(profile.optString("targetBedtime","23:30")))
                     .put("xiaomiSleepMinutes",night.getInt("minutes")).put("xiaomiStart",night.getLong("start")).put("xiaomiEnd",night.getLong("end"));
+            for(String k:new String[]{"xiaomiDeepMinutes","xiaomiAwakeCount"})next.put(k,night.opt(k));
+            JSONObject feels=state.optJSONObject("morningFeels");
+            if(feels!=null&&feels.has(item.getKey()))next.put("morningEnergy",feels.get(item.getKey()));
             if(previous==null){
                 next.put("sleepQuality","suboptimal").put("reasonId","busy_phone").put("actionId","").put("actionLabel","未设置动作")
                         .put("actionShortTag","").put("actionCompleted",false).put("statusNote","已记录昨晚的睡眠");

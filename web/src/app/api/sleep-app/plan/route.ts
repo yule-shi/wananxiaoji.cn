@@ -150,11 +150,7 @@ export async function POST(request: NextRequest) {
           }
           const energy = body.energy;
           const explicitDate = body.date;
-          const fallbackDate =
-            current.calendarDays.some((d) => d.date === current.latestWakeEvent.date)
-              ? current.latestWakeEvent.date
-              : current.calendarDays[current.calendarDays.length - 1]?.date;
-          const targetDate = explicitDate ?? fallbackDate;
+          const targetDate = explicitDate ?? new Date(effectiveNow.getTime()+8*3600000).toISOString().slice(0,10);
 
           const calendarDays = targetDate
             ? current.calendarDays.map((day) =>
@@ -173,6 +169,7 @@ export async function POST(request: NextRequest) {
           return {
             ...current,
             calendarDays,
+            morningFeels: {...current.morningFeels,[targetDate]:energy},
             latestWakeEvent: shouldUpdateLatestWake
               ? { ...current.latestWakeEvent, morningEnergy: energy }
               : current.latestWakeEvent,

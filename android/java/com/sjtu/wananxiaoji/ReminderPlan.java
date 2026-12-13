@@ -38,6 +38,16 @@ final class ReminderPlan {
                         profile.optString("targetBedtime","23:30"),early?"明早有早八，准备休息吧":"到你预留的休息时间了",
                         earlyCopy+"今天可以先到这里。把还没做完的事留给明天。","tonight",now,zone,grace);
             }
+            if(options.optBoolean("ddlEnabled",false))for(String group:new String[]{"ddlItems","campusEvents"}){
+                JSONArray rows=root.optJSONArray(group);if(rows==null)continue;
+                for(int i=0;i<rows.length();i++){
+                    JSONObject e=rows.optJSONObject(i);
+                    if(e==null||!SupportData.usable(e)||EarlyClasses.course(e)||!e.optBoolean("scheduledToday"))continue;
+                    long when=parseTime(e.optString("scheduledAt"));long due=SupportData.due(e);
+                    if(when<=0||due>0&&due<=when||when<now-30*60000||!SupportData.planned(e,SupportData.local(when).toLocalDate()))continue;
+                    add(result,new Entry("plan:"+e.optString("id")+":"+when,"ddl","今天的安排",e.optString("title"),"ddl",when),now,grace);
+                }
+            }
             JSONArray items=root.optJSONArray("ddlItems");
             if(options.optBoolean("ddlEnabled",false)&&items!=null){
                 int lead=options.optInt("leadMinutes",15);

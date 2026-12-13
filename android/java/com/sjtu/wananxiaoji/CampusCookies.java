@@ -6,6 +6,9 @@ import java.util.*;
 /** Per-host/path browser seed plus normal Set-Cookie processing; no global CookieHandler. */
 final class CampusCookies {
     static final String[] PATHS={"/","/base","/app/","/visit/","/visit/stucoursemiddle","/mooc2/","/mooc2/work/","/mooc-ans/","/mooc-ans/mooc2/work/","/mooc2-ans/","/mooc2-ans/visit/","/mycourse/","/work/","/apis/login/"};
+    static String[] paths(String host){
+        return host.equals("sports.sjtu.edu.cn")?new String[]{"/","/venue/","/venue/personal/"}:PATHS;
+    }
     private final JSONObject seed;
     private final CookieManager updated=new CookieManager(null,CookiePolicy.ACCEPT_ORIGINAL_SERVER);
     private final List<HttpCookie> replaced=new ArrayList<>();
@@ -33,7 +36,7 @@ final class CampusCookies {
     }
     JSONObject snapshot()throws Exception{
         JSONObject out=new JSONObject(seed.toString()),paths=new JSONObject();
-        for(String host:CampusHttp.HOSTS){JSONObject scoped=new JSONObject();for(String path:PATHS)scoped.put(path,header(URI.create("https://"+host+path)));paths.put(host,scoped);out.put(host,scoped.optString("/"));}
+        for(String host:CampusHttp.HOSTS){JSONObject scoped=new JSONObject();for(String path:paths(host))scoped.put(path,header(URI.create("https://"+host+path)));paths.put(host,scoped);out.put(host,scoped.optString("/"));}
         return out.put("_pathCookies",paths);
     }
 }

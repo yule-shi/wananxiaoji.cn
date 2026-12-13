@@ -1,3 +1,19 @@
+## 1.7.0 · 整学期课表
+
+supportCourses 单独保存整学期课表规则，不含教师与地点。校园早八记录仍按既有规则筛选。未确认教学周和缺少具体上下课时间的课程不能用于计算空档。SupportData 构造独立的模型请求数据，任务名和课程名均不发送。旧版升级后需重新读取一次课表。
+
+## 1.6.7 · 学习通详情与课表
+
+学习通先读官方页面的明确截止时间。带年份的时间直接使用，只有月日和时分的时间按上海当地当年解析。无完整时分时才使用可用的剩余时间推算。不会自动答题。课表保留来源返回的总行数用于提示，保存时筛选早八。Canvas、系统日历和笔记入口见 README。
+
+## 1.6.6 · 学习通作业
+
+两个入口共用 CampusData.assignments 和 ChaoxingReader.enrich。按同一列表的读取时刻加上剩余分钟数，向下取整至分钟。只接受带标签的时间，拒绝无分钟、多个冲突倒计时和作答限时。结果单独保存在 estimatedDueAt，正式 dueAt 仍为空，待核对后才进入提醒流程。两分钟内的取整漂移复用上次推算值，明显变更须重新核对。详情只对指定官方主机上的作业 detail、view、task 路径发起 GET，重定向也须匹配，跳过已完成作业。不读取其他 App 屏幕。测试数据为合成记录。
+
+## 1.6.5 · 交大体育个人订单详情
+
+核查公开的[个人订单列表](https://sports.sjtu.edu.cn/pc/static/js/1.f6a7a94561ad74f58d8e.1795424821911.js)和[个人订单详情](https://sports.sjtu.edu.cn/pc/static/js/12.5b4f68b0b594015274ce.1795424821911.js)。列表资料不全时，按本人列表给出的订单号调用 personalOrderDetail，核对返回的订单号，解析 data.venuename 和 data.space 中的 subSitename、scheduleDate、scheduleTime。每轮最多补读 12 单，跳过取消、历史和完整订单。字段缺失时不猜测。详情中的联系方式、入场码等不写入日程。测试见 tests/VenueDetailCheck.java。
+
 # 校园日程内容与时间修正 · 1.6.3-cn
 
 日期：2026-12-10，Asia/Shanghai。先前课表/考试接口核验见 `CAMPUS_INTEGRATIONS-1.6.1.md`；1.6.2的学习通读取路径见 `CAMPUS_INTEGRATIONS-1.6.2.md`。

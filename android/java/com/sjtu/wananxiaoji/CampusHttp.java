@@ -26,12 +26,15 @@ final class CampusHttp {
     String post(String url,Map<String,String> fields)throws Exception{return request(url,fields);}
     static Map<String,String> fields(String... args){Map<String,String> m=new LinkedHashMap<>();for(int i=0;i<args.length;i+=2)m.put(args[i],args[i+1]);return m;}
     static String query(Map<String,String> fields)throws Exception{StringBuilder s=new StringBuilder();for(Map.Entry<String,String> e:fields.entrySet()){if(s.length()>0)s.append('&');s.append(URLEncoder.encode(e.getKey(),"UTF-8")).append('=').append(URLEncoder.encode(e.getValue(),"UTF-8"));}return s.toString();}
-    private String request(String address,Map<String,String> form)throws Exception{
+    String workDetail(String url)throws Exception{return request(url,null,true);}
+    private String request(String address,Map<String,String> form)throws Exception{return request(address,form,false);}
+    private String request(String address,Map<String,String> form,boolean detail)throws Exception{
         String url=address;
         for(int redirect=0;redirect<6;redirect++){
+            if(detail&&!ChaoxingReader.detailUrl(url))throw new IOException("详情地址已变更。");
             URI uri=URI.create(url);String host=uri.getHost();
             if(!"https".equals(uri.getScheme())||uri.getUserInfo()!=null||uri.getPort()!=-1&&uri.getPort()!=443||!dataHost(host))throw new IOException("来源跳转到未允许的地址，已停止读取。");
-            HttpsURLConnection c=(HttpsURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(18000);c.setReadTimeout(18000);
+            HttpsURLConnection c=(HttpsURLConnection)uri.toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(detail?4000:18000);c.setReadTimeout(detail?5000:18000);
             c.setRequestProperty("User-Agent",cookies.optString("_userAgent","Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"));
             c.setRequestProperty("Accept","application/json,text/html;q=0.9,*/*;q=0.8");if(host.equals("i.sjtu.edu.cn")||uri.getPath().equals("/mooc2/work/list"))c.setRequestProperty("X-Requested-With","XMLHttpRequest");c.setRequestProperty("Referer","https://"+host+"/");
             String cookie=jar.header(uri);if(cookie.contains("\r")||cookie.contains("\n"))throw new IOException("会话格式不可用。");
@@ -73,10 +76,18 @@ final class CampusHttp {
                 for(int i=0;i<rows.length();i++)all.put(rows.getJSONObject(i));
                 if(rows.length()<50||o.optInt("pages",0)>0&&page>=o.optInt("pages"))break;if(page==10)partial=true;
             }
-            CampusData.Batch b=CampusData.venues(all);b.partial|=partial;return b;
+            CampusData.Batch b=VenueData.read(all,this,java.time.LocalDate.now(CampusData.CN));b.partial|=partial;return b;
         }
         if(source.equals("chaoxing"))return learning();
         throw new IOException("未知校园来源。");
+    }
+    // Only called for an order returned by this user's personal list.
+    JSONObject venueDetail(String order)throws Exception{
+        String url="https://sports.sjtu.edu.cn/venue/personal/personalOrderDetail?"+query(fields("orderId",order));
+        JSONObject result=CampusData.object(get(url)),detail=result.optJSONObject("data");
+        if(detail==null||!order.equals(CampusData.text(detail,"pOrderid","pOrderId","orderId")))
+            throw new IOException("未取得对应订单详情。");
+        return detail;
     }
     private CampusData.Batch learning()throws Exception{return ChaoxingReader.read(this);}
 }

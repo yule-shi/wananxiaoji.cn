@@ -22,7 +22,11 @@ import type {
   WakeEventSummary,
 } from "@/lib/sleep-app/types";
 
+import {getShanghaiDateStr} from "@/lib/sleep-metrics";
+import {PlanTime, SupportLine, useSupport} from "./SupportLine";
 interface TonightHomeViewProps {
+  todayEnergy?:MorningEnergyLevel;
+  items: import("@/lib/sleep-app/types").AppDdlItem[];
   theme: AppTheme;
   profile: SleepAppProfile;
   reasonPresets: ReasonPreset[];
@@ -60,6 +64,7 @@ function formatShanghaiHHmm(iso: string | null | undefined): string {
 }
 
 export function TonightHomeView({
+  items,todayEnergy,
   profile,
   reasonPresets,
   tonightPlan,
@@ -78,6 +83,7 @@ export function TonightHomeView({
   onGoToDdlPage,
   onStartFresh,
 }: TonightHomeViewProps) {
+  const tip=useSupport();
   const [editingPlan, setEditingPlan] = useState(false);
   const [draftReasonId, setDraftReasonId] = useState(tonightPlan.reasonId);
   const [saving, setSaving] = useState(false);
@@ -199,7 +205,7 @@ export function TonightHomeView({
   };
 
   const showSavedCapsule = Boolean(tonightCapsule && !switchingCapsule);
-  const currentMorningEnergy = latestWakeEvent.morningEnergy ?? null;
+  const currentMorningEnergy = todayEnergy ?? (latestWakeEvent.date===getShanghaiDateStr(new Date())?latestWakeEvent.morningEnergy:null);
 
   return (
     <div className="min-w-0 space-y-4 pb-6" data-testid="home-page">
@@ -230,12 +236,13 @@ export function TonightHomeView({
           </button>
         </div>
 
+        <SupportLine tip={tip} items={items}/>
         {earlyClass && <div data-testid="tomorrow-early-class" className="mt-3 border-l-2 pl-3" style={{ borderColor: "var(--green)" }}>
           <p className="text-sm font-medium">明早8:00有课，今晚早点收尾。</p>
           <p className="muted mt-0.5 text-xs">{earlyClass.title}{earlyClass.location?` · ${earlyClass.location}`:""}</p>
         </div>}
 
-        {adaptiveWindow.isSteppingStone && (
+        {!tip.message && adaptiveWindow.isSteppingStone && (
           <p
             data-testid="adaptive-window-hint"
             className="mt-3 rounded-lg px-2.5 py-1.5 text-xs"
@@ -449,7 +456,7 @@ export function TonightHomeView({
       </section>
 
       {/* 紧急待办提示 */}
-      {ddlNudge.hasUrgent && ddlNudge.ddlId && (
+      {ddlNudge.hasUrgent && ddlNudge.ddlId && ddlNudge.ddlId!==tip.id && !items.some(i=>i.id===ddlNudge.ddlId&&i.scheduledToday) && (
         <section
           data-testid="ddl-nudge-card"
           className="anim-rise min-w-0 rounded-2xl border p-3.5"
@@ -458,13 +465,13 @@ export function TonightHomeView({
           <p className="text-xs font-medium">{ddlNudge.title}</p>
           <p className="mt-1 break-words text-xs leading-relaxed opacity-90">{ddlNudge.body}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <button
+            {(window as any).WananNative?.scheduleSupport?<PlanTime id={ddlNudge.ddlId} date={getShanghaiDateStr(new Date())}/>:<button
               type="button"
               onClick={() => onScheduleUrgentDdl(ddlNudge.ddlId!)}
               className="btn btn-amber h-8 min-h-0 text-xs"
             >
               排到今天做一点
-            </button>
+            </button>}
             <button
               type="button"
               onClick={onGoToDdlPage}

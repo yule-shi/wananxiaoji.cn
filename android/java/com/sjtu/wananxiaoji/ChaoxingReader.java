@@ -27,7 +27,7 @@ final class ChaoxingReader {
         }
         if(courses==null)throw new IOException("学习通：尚未读到已登录的课程列表。请点「我的课程」看到本人课程后再读取；也可点「我的作业」直接导入当前列表。"+(courseError.isEmpty()?"":"（"+courseError+"）"));
         if(courses.size()>200)throw new IOException("学习通课程数量超出本轮读取范围，请使用「我的作业」导入当前列表。");
-        int ok=0,fail=0,unknown=0,details=0;String firstError="";Set<String> seen=new HashSet<>();
+        int ok=0,fail=0;String firstError="";Set<String> seen=new HashSet<>();
         for(int n=0;n<courses.size();n++){
             if(Thread.currentThread().isInterrupted())throw new IOException("已停止读取学习通。");
             JSONObject course=courses.get(n);String courseKey=course.optString("id")+":"+course.optString("classId");
@@ -47,12 +47,7 @@ final class ChaoxingReader {
                     ChaoxingData.authorizedHtml(list);items=CampusData.assignments(list,course);
                 }
                 for(int i=0;i<items.length();i++){
-                    JSONObject item=items.getJSONObject(i);String url=item.optString("readUrl");
-                    if(!item.optBoolean("completed")&&item.optString("dueAt").isEmpty()&&!url.isEmpty()&&details<150){
-                        details++;
-                        try{String detail=http.get(url);ChaoxingData.authorizedHtml(detail);String due=CampusData.absoluteDeadline(detail);if(!due.isEmpty())item.put("dueAt",due);}catch(Exception ignored){}
-                    }
-                    item.remove("readUrl");if(item.optString("dueAt").isEmpty()&&!item.optBoolean("completed"))unknown++;
+                    JSONObject item=items.getJSONObject(i);
                     if(seen.add(item.getString("id")))batch.ddls.put(item);
                 }
                 ok++;batch.successfulCourses.add(courseKey);
@@ -60,8 +55,39 @@ final class ChaoxingReader {
         }
         if(fail>0&&ok==0)throw new IOException("学习通：已读到 "+courses.size()+" 门课程，但作业读取未完成："+firstError+"。请点「我的作业」，在官方列表加载完成后再次读取。");
         if(fail>0){batch.partial=true;batch.warnings.add(fail+" 门课程的作业未读完，原有记录保留（"+firstError+"）");}
-        if(unknown>0)batch.warnings.add(unknown+" 项未提供完整截止日期，请在待办里确认时间");
+        enrich(batch,http);
         return batch;
+    }
+    static boolean detailUrl(String url){
+        try{
+            java.net.URI u=java.net.URI.create(url);
+            return "https".equals(u.getScheme())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)
+                &&("mooc1.chaoxing.com".equals(u.getHost())||"mooc1-api.chaoxing.com".equals(u.getHost()))
+                &&u.getRawPath().matches("/(?:mooc-ans/)?(?:mooc2/)?work/(?:detail|view|task)");
+        }catch(Exception invalid){return false;}
+    }
+    static void enrich(CampusData.Batch batch,CampusHttp http)throws Exception{
+        int unknown=0,estimates=0,details=0;
+        long start=System.nanoTime();
+        for(int i=0;i<batch.ddls.length();i++){
+            JSONObject item=batch.ddls.getJSONObject(i);
+            String url=item.optString("readUrl");item.remove("readUrl");
+            if(item.optBoolean("completed")||!item.optString("dueAt").isEmpty())continue;
+            if(Thread.currentThread().isInterrupted())throw new IOException("已停止读取学习通。");
+            if(http!=null&&detailUrl(url)&&details<30&&System.nanoTime()-start<25_000_000_000L){
+                details++;
+                if(details==1)http.stage("学习通：正在核对作业详情中的截止时间…");
+                try{
+                    String page=http.workDetail(url);ChaoxingData.authorizedHtml(page);
+                    CampusData.detailTime(item,page,System.currentTimeMillis());
+                    if(!item.optString("dueAt").isEmpty())continue;
+                }catch(Exception unavailable){if(!item.has("partialDeadline")&&!item.has("estimatedDueAt"))item.put("deadlineNote","详情未能读取，请在学习通核对截止时间");}
+            }
+            if(item.has("estimatedDueAt"))estimates++;
+            else {unknown++;if(!item.has("deadlineNote"))item.put("deadlineNote","网页未读到完整日期或倒计时，请对照学习通填写");}
+        }
+        if(estimates>0)batch.warnings.add(estimates+" 项按剩余时间估算，核对后再提醒");
+        if(unknown>0)batch.warnings.add(unknown+" 项未读到截止时间，请手动补全");
     }
     private static String readable(Exception e,String fallback){String s=e.getMessage();return s!=null&&s.matches("(?s).*[\\u4e00-\\u9fff].*")?s:fallback;}
 }

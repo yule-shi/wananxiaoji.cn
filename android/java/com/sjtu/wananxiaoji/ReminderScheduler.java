@@ -36,7 +36,11 @@ final class ReminderScheduler {
         for(String key:new HashSet<>(prefs.getStringSet("scheduled",Collections.emptySet())))manager.cancel(alarm(c,key));
         Set<String> scheduled=new HashSet<>();
         if(permitted(c)){
-            for(ReminderPlan.Entry e:ReminderPlan.build(data(c).getString("records",""),options(c),System.currentTimeMillis(),ZoneId.systemDefault(),0)){
+            List<ReminderPlan.Entry> queue=new ArrayList<>(ReminderPlan.build(data(c).getString("records",""),options(c),System.currentTimeMillis(),ZoneId.systemDefault(),0));
+            boolean replace=SupportJob.enabled(c)&&SupportJob.prefs(c).getBoolean("night",true);
+            if(replace)queue.removeIf(e->"winddown".equals(e.kind));
+            queue.addAll(SupportJob.alarms(c,System.currentTimeMillis()));
+            for(ReminderPlan.Entry e:queue){
                 try{set(manager,c,e.at,alarm(c,e.key));scheduled.add(e.key);}catch(RuntimeException ignored){}
             }
         }
@@ -57,6 +61,7 @@ final class ReminderScheduler {
     }
     static void receive(Context c,String key){
         long now=System.currentTimeMillis();
+        if(key.startsWith("support:")){SupportJob.receive(c,key);reschedule(c);return;}
         if("test".equals(key)){
             long at=preferences(c).getLong("test-at",0);
             if(at>0&&now>=at-3000&&now<at+86_400_000L){
@@ -83,7 +88,7 @@ final class ReminderScheduler {
         String group=entry.kind.equals("ddl")?"ddl":"sleep";
         String id="wanan-"+group+"-"+(sound?"s":"q")+(vibrate?"v":"n");
         NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationChannel channel=new NotificationChannel(id,group.equals("ddl")?"日程提醒":"睡前提醒",NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel channel=new NotificationChannel(id,group.equals("ddl")?"日程提醒":"睡眠与主动建议",NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription((sound?"有声音":"无声音")+" · "+(vibrate?"振动":"无振动"));
         channel.enableVibration(vibrate);channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         channel.setSound(sound?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION):null,
@@ -94,7 +99,7 @@ final class ReminderScheduler {
                 .putExtra("open-page",entry.page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent click=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification publicVersion=new Notification.Builder(c,id).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("晚安小记").setContentText("有一条"+(group.equals("ddl")?"日程":"睡前")+"提醒").build();
+                .setContentTitle("晚安小记").setContentText("有一条"+(group.equals("ddl")?"日程":"生活")+"提醒").build();
         Notification notification=new Notification.Builder(c,id).setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(entry.title).setContentText(entry.body).setStyle(new Notification.BigTextStyle().bigText(entry.body))
                 .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)

@@ -15,6 +15,10 @@ final class CampusData {
         final JSONArray events=new JSONArray(),patterns=new JSONArray(),ddls=new JSONArray();
         final Set<String> successfulCourses=new HashSet<>();
         final ArrayList<String> warnings=new ArrayList<>();
+        int courseRows;
+        String courseSummary(){
+            return "读取成功，本学期返回 "+courseRows+" 条课表记录，整学期课时用于安排建议。其中 "+patterns.length()+" 条早八安排，已匹配 "+events.length()+" 次具体日期。所有课程都不进待办。";
+        }
         String termKey="";
         boolean partial;
         JSONObject term;
@@ -39,7 +43,7 @@ final class CampusData {
     static String termKey(JSONObject term){return term.optInt("year")+"-"+term.optString("semester");}
     static Batch courses(JSONObject payload,JSONObject term) throws Exception {
         JSONArray list=payload.optJSONArray("kbList");if(list==null)throw new IllegalStateException("课表结构有变化，原有记录已保留。");
-        Batch b=new Batch("courses");b.termKey=termKey(term);
+        Batch b=new Batch("courses");b.courseRows=list.length();b.termKey=termKey(term);
         for(int i=0;i<list.length();i++){
             JSONObject row=list.optJSONObject(i);if(row==null)continue;
             String title=text(row,"kcmc","courseName"),weeks=text(row,"zcd"),periods=text(row,"jcs","jc");
@@ -131,15 +135,70 @@ final class CampusData {
     static String hidden(String html,String key){Matcher m=Pattern.compile("(?is)<input\\b[^>]*>").matcher(html);while(m.find()){String tag=m.group();if(attr(tag,"id").equals(key)||attr(tag,"name").equals(key))return attr(tag,"value");}return "";}
     static String absoluteDeadline(String html){
         // Prefer a labelled visible deadline. Conflicting timestamps remain unconfirmed.
-        String s=clean(html);Matcher year=Pattern.compile("(?s)(?:作答时间|截止时间|结束时间|截止日期).{0,40}?(20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2}\\s+\\d{1,2}:\\d{2})(?:.{0,8}?(20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2}\\s+\\d{1,2}:\\d{2}))?").matcher(s);
+        String s=clean(html).replace('：',':').replaceAll("(?<=\\d)日"," ").replace('年','-').replace('月','-');
+        String full="(20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2}[ T]+\\d{1,2}:\\d{2})(?::\\d{2})?";
+        Matcher year=Pattern.compile("(作答时间|提交时间|截止时间|截至时间|结束时间|截止日期|截止|截至)\\s*(?:[（(]北京时间[）)])?\\s*[:为]?\\s*"+full+"(?:\\s*(?:至|到|~|～|—+|-+)\\s*"+full+")?").matcher(s);
         Set<String> dates=new HashSet<>();
-        while(year.find()){String stamp=year.group(2)==null?year.group(1):year.group(2);LocalDate d=date(stamp);Matcher clock=Pattern.compile("(\\d{1,2}:\\d{2})").matcher(stamp);try{if(d!=null&&clock.find())dates.add(at(d,(clock.group(1).charAt(1)==':'?"0":"")+clock.group(1)));}catch(Exception ignored){}}
+        while(year.find()){
+            if(year.group(3)==null&&(year.group(1).equals("作答时间")||year.group(1).equals("提交时间")))continue;
+            String stamp=year.group(3)==null?year.group(2):year.group(3);
+            LocalDate d=date(stamp);Matcher clock=Pattern.compile("(\\d{1,2}:\\d{2})").matcher(stamp);
+            try{if(d!=null&&clock.find())dates.add(at(d,(clock.group(1).charAt(1)==':'?"0":"")+clock.group(1)));}catch(Exception ignored){}
+        }
         if(!dates.isEmpty())return dates.size()==1?dates.iterator().next():"";
-        Matcher epoch=Pattern.compile("(?i)(?:endTimeStamp|endTimestamp|endTime|workEndTime|deadline)[\"']?\\s*[:=]\\s*[\"']?(\\d{10,13})(?!\\d)").matcher(html);
+        Matcher epoch=Pattern.compile("(?i)(?<![a-zA-Z])(?:endTimeStamp|end-?time|workEndTime|deadline)[\"']?\\s*[:=]\\s*[\"']?(\\d{13}|\\d{10})(?!\\d)").matcher(html);
         while(epoch.find())try{long stamp=Long.parseLong(epoch.group(1));if(stamp<10_000_000_000L)stamp*=1000;if(stamp>946684800000L&&stamp<4102444800000L)dates.add(Instant.ofEpochMilli(stamp).toString());}catch(Exception ignored){}
         return dates.size()==1?dates.iterator().next():"";
     }
+    // Some Chaoxing pages omit the year. Retain their exact month, day and clock.
+    static String shortDeadline(String html){
+        String s=clean(html).replace('：',':').replace('月','-').replace('日',' ');
+        Matcher m=Pattern.compile("(?:截止时间|截至时间|结束时间|截止|截至)\\s*[:为]?\\s*(\\d{1,2})[-./](\\d{1,2})\\s+(\\d{1,2}):(\\d{2})(?!\\d)").matcher(s);
+        Set<String> options=new HashSet<>();
+        while(m.find())try{
+            MonthDay md=MonthDay.of(Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2)));
+            LocalTime t=LocalTime.of(Integer.parseInt(m.group(3)),Integer.parseInt(m.group(4)));
+            options.add(md.toString().substring(2)+" "+t);
+        }catch(Exception ignored){}
+        return options.size()==1?options.iterator().next():"";
+    }
+    static void detailTime(JSONObject item,String page,long readAt)throws Exception{
+        String exact=absoluteDeadline(page);
+        String partial=shortDeadline(page);
+        // Chaoxing omits the year for this calendar year. Do not roll expired items forward.
+        if(exact.isEmpty()&&!partial.isEmpty()){
+            int year=Instant.ofEpochMilli(readAt).atZone(CN).getYear();
+            try{
+                exact=LocalDateTime.parse(year+"-"+partial.replace(' ','T')).atZone(CN).toInstant().toString();
+            }catch(DateTimeException badDate){
+                item.remove("estimatedDueAt");item.remove("estimateReadAt");
+                item.put("partialDeadline",partial).put("deadlineNote","请在学习通核对年份和日期");
+            }
+        }
+        if(!exact.isEmpty()){
+            item.put("dueAt",exact);
+            for(String key:new String[]{"estimatedDueAt","estimateReadAt","deadlineNote","partialDeadline"})item.remove(key);
+        }
+    }
+    // Use one clock for the entire list. A countdown is never a confirmed dueAt.
+    private static final Pattern LEFT=Pattern.compile(
+        "(?:剩余(?:时间)?|距离?截止(?:时间)?(?:还剩)?|倒计时)[:：]?(?:(\\d{1,3})天)?(?:(\\d{1,5})小时)?(\\d{1,2})分(?:钟)?(?!\\d{1,2}小时)");
+    static String estimate(String row,long readAt){
+        String text=clean(row).replaceAll("[\\s\\u00a0\\u3000]+","");
+        if(text.matches(".*(?:限时|作答时长|答题剩余|作答剩余|剩余答题|剩余作答|考试倒计时).*"))return "";
+        Matcher m=LEFT.matcher(text);long duration=0;
+        while(m.find()){
+            long d=m.group(1)==null?0:Long.parseLong(m.group(1)),h=m.group(2)==null?0:Long.parseLong(m.group(2)),min=Long.parseLong(m.group(3));
+            long total=d*1440+h*60+min;
+            if(min>59||d>0&&h>=24||total<=0||total>366*1440||duration!=0&&duration!=total)return "";
+            duration=total;
+        }
+        return duration==0?"":Instant.ofEpochMilli((readAt/60000+duration)*60000).toString();
+    }
     static JSONArray assignments(String html,JSONObject course) throws Exception {
+        return assignments(html,course,System.currentTimeMillis());
+    }
+    static JSONArray assignments(String html,JSONObject course,long readAt) throws Exception {
         if(html.contains("用户登录")||html.contains("没有此页面访问权限")||html.contains("请先登录"))throw new IllegalStateException("学习通作业读取未获授权。");
         Matcher li=Pattern.compile("(?is)<li\\b([^>]*)>(.*?)</li>").matcher(html);JSONArray out=new JSONArray();int recognized=0;
         while(li.find()){
@@ -149,13 +208,19 @@ final class CampusData {
             Matcher title=Pattern.compile("(?is)<p\\b[^>]*>(.*?)</p>").matcher(block);String name=title.find()?clean(title.group(1)):"作业";
             if(rawId.isEmpty()){Matcher work=Pattern.compile("(?i)[?&](?:workId|workid|taskId|workansId)=([a-zA-Z0-9_-]+)").matcher(decodedLink);if(!work.find()){throw new IllegalStateException("部分作业缺少稳定标识，原有记录已保留。");}rawId=work.group(1);}
             if(rawId.isEmpty())continue;recognized++;
-            String status="";Matcher span=Pattern.compile("(?is)<(?:span|p)\\b([^>]*)>(.*?)</(?:span|p)>").matcher(block);
-            while(span.find()){String v=clean(span.group(2));if(v.matches(".*(未做|未交|未提交|已做|已交|已提交|待批阅|已批阅|已完成|被打回).*")&&!v.equals(name)){status=v;break;}}
+            String status="";
+            Matcher state=Pattern.compile("未做|未交|未提交|已做|已交|已提交|待批阅|已批阅|已完成|被打回").matcher(clean(block).replaceFirst(Pattern.quote(name),""));
+            if(state.find())status=state.group();
             boolean done=status.matches(".*(已做|已交|已提交|待批阅|已批阅|已完成).*")&&!status.contains("未");
             JSONObject item=new JSONObject().put("id","chaoxing-"+id(course.optString("id")+"|"+course.optString("classId")+"|"+rawId))
                     .put("source","chaoxing").put("campusOrigin","chaoxing").put("sourceId",rawId).put("sourceCourseId",course.optString("id")+":"+course.optString("classId"))
-                    .put("title",name).put("courseOrGroup",course.optString("title")).put("dueAt",absoluteDeadline(block)).put("sourceCompleted",done)
+                    .put("title",name).put("courseOrGroup",course.optString("title")).put("dueAt",absoluteDeadline(li.group())).put("sourceCompleted",done)
                     .put("completed",done).put("completedAt",JSONObject.NULL).put("scheduledToday",false).put("sourceStatus",status).put("sourceMissing",false);
+            if(!done&&item.optString("dueAt").isEmpty()){
+                String estimate=estimate(clean(block).replaceFirst(Pattern.quote(name),""),readAt);
+                if(!estimate.isEmpty())item.put("estimatedDueAt",estimate).put("estimateReadAt",Instant.ofEpochMilli(readAt).toString());
+            }
+            if(!done&&item.optString("dueAt").isEmpty()&&!shortDeadline(block).isEmpty())detailTime(item,block,readAt);
             if(!decodedLink.isEmpty())item.put("readUrl",decodedLink).put("url","https://i.chaoxing.com");
             out.put(item);
         }
@@ -164,8 +229,23 @@ final class CampusData {
     }
     static JSONObject merge(JSONObject current,Batch batch,JSONObject term,long now) throws Exception {
         if(batch.term!=null)term=batch.term;
-        EarlyClasses.limit(batch);
         JSONObject root=new JSONObject(current.toString());
+        // Store the complete semester separately. Only early classes go into campusEvents.
+        if("courses".equals(batch.source)){
+            Map<String,JSONObject> rows=new LinkedHashMap<>();
+            JSONArray prior=root.optJSONArray("supportCourses");
+            if(batch.partial&&prior!=null)for(int i=0;i<prior.length();i++){
+                JSONObject p=prior.getJSONObject(i);
+                if(batch.termKey.equals(p.optString("termKey")))rows.put(p.optString("id"),p);
+            }
+            for(int i=0;i<batch.patterns.length();i++){
+                JSONObject p=new JSONObject(batch.patterns.getJSONObject(i).toString());
+                p.remove("teacher");p.remove("location");p.remove("sourceId");rows.put(p.optString("id"),p);
+            }
+            JSONArray full=new JSONArray();for(JSONObject p:rows.values())full.put(p);
+            root.put("supportCourses",full);
+        }
+        EarlyClasses.limit(batch);
         EarlyClasses.normalize(root);
         ImportReview.normalize(root);
         if(batch.source.equals("courses")){
@@ -179,9 +259,16 @@ final class CampusData {
             Map<String,JSONObject> previousEvents=new HashMap<>();if(old!=null)for(int i=0;i<old.length();i++)previousEvents.put(old.getJSONObject(i).optString("id"),old.getJSONObject(i));
             for(int i=0;i<batch.events.length();i++){
                 JSONObject e=new JSONObject(batch.events.getJSONObject(i).toString()),previous=previousEvents.get(e.optString("id"));
-                ImportReview.prepare(e,previous,now);
+                if(e.optBoolean("venueIncomplete")&&previous!=null&&ImportReview.exact(previous)
+                    &&previous.optString("sourceStatus").equals(e.optString("sourceStatus"))
+                    &&(e.optString("date").isEmpty()||e.optString("date").equals(previous.optString("date")))
+                    &&(e.optString("startsAt").isEmpty()||e.optString("startsAt").equals(previous.optString("startsAt"))&&e.optString("endsAt").equals(previous.optString("endsAt")))
+                    &&(e.optString("title").isEmpty()||e.optString("title").equals(previous.optString("title")))){
+                    // A temporary detail outage doesn't erase the last complete, matching snapshot.
+                    e=new JSONObject(previous.toString()).put("venueIncomplete",true);
+                }else ImportReview.prepare(e,previous,now);
                 if(previous!=null){
-                    for(String key:new String[]{"completed","completedAt","hidden","scheduledToday","scheduledForDate"})if(previous.has(key))e.put(key,previous.opt(key));
+                    for(String key:new String[]{"completed","completedAt","hidden","scheduledToday","scheduledForDate","scheduledAt"})if(previous.has(key))e.put(key,previous.opt(key));
                     if(!ImportReview.imported(e)&&previous.optBoolean("userConfirmed")&&previous.optString("startsAt").equals(e.optString("startsAt"))&&previous.optString("endsAt").equals(e.optString("endsAt"))&&previous.optString("sourceStatus").equals(e.optString("sourceStatus"))&&!"cancelled".equals(e.optString("status")))e.put("userConfirmed",true).put("status","active");
                 }
                 JSONArray patterns=root.optJSONArray("campusCoursePatterns");if(patterns!=null)for(int n=0;n<patterns.length();n++){JSONObject p=patterns.getJSONObject(n);if(p.optString("id").equals(e.optString("patternId"))&&p.optBoolean("hidden"))e.put("hidden",true);}
@@ -200,8 +287,9 @@ final class CampusData {
                 JSONObject item=new JSONObject(batch.ddls.getJSONObject(i).toString()),previous=byId.remove(item.optString("id"));item.remove("readUrl");
                 ImportReview.prepare(item,previous,now);
                 if(previous!=null){
-                    if(item.optString("dueAt").isEmpty()&&!previous.optString("dueAt").isEmpty())item.put("dueAt",previous.optString("dueAt"));
+                    if(!item.has("partialDeadline")&&!item.has("estimatedDueAt")&&item.optString("dueAt").isEmpty()&&!previous.optString("dueAt").isEmpty())item.put("dueAt",previous.optString("dueAt"));
                     if(!item.optBoolean("sourceCompleted")&&previous.optBoolean("completed")&&!previous.optBoolean("sourceCompleted"))item.put("completed",true).put("completedAt",previous.opt("completedAt"));
+                    for(String key:new String[]{"scheduledAt","scheduledForDate"})if(previous.has(key))item.put(key,previous.opt(key));
                     item.put("scheduledToday",previous.optBoolean("scheduledToday",false)).put("hidden",previous.optBoolean("hidden",false));
                 }
                 if(item.optBoolean("completed")&&item.isNull("completedAt"))item.put("completedAt",Instant.ofEpochMilli(now).toString());
@@ -237,7 +325,7 @@ final class CampusData {
                     JSONObject profile=root.optJSONObject("profile");if(done&&profile!=null&&profile.optBoolean("ddlDeleteOnComplete",false))e.put("hidden",true);
                 }else if(action.equals("schedule_today")&&!e.optBoolean("completed")){
                     String today=Instant.ofEpochMilli(now).atZone(CN).toLocalDate().toString();boolean was=e.optBoolean("scheduledToday")&&today.equals(e.optString("scheduledForDate"));
-                    e.put("scheduledToday",!was).put("scheduledForDate",today);
+                    e.remove("scheduledAt");e.put("scheduledToday",!was).put("scheduledForDate",today);
                 }
             }
         }

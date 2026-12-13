@@ -47,6 +47,13 @@ public class CampusHttpCheck {
         replies.put("mooc1.chaoxing.com/visit/stucoursemiddle","<input id='workEnc' value='signed-work'><input id='enc' value='signed-course'>");
         replies.put("mooc1.chaoxing.com/mooc2/work/list","<li onclick='goTask(this)' data1='stable' data='https%3A%2F%2Fmooc1.chaoxing.com%2Fwork%2Fdetail%3FworkId%3D42%26enc%3Dsecret-fixture'><p>合成作业</p><span>未做</span></li>");
         replies.put("mooc1.chaoxing.com/work/detail","截止时间 2026-12-20 23:59");
+        String visible="<li onclick='goTask(this)' data1='2' data='/work/detail?courseId=c&amp;classId=cl&amp;workId=2'><p>模拟作业</p><span>未交</span><div>剩余621小时10分钟</div></li>";
+        JSONObject result=ChaoxingData.fromListHtml(visible,client,CountdownCheck.NOW).ddls.getJSONObject(0);
+        check(result.optString("dueAt").equals("2026-12-20T15:59:00Z")&&!result.has("estimatedDueAt")&&!result.has("readUrl"),"Page route reads exact detail before using estimate");
+        replies.put("mooc1.chaoxing.com/work/detail","<html>请先登录</html>");
+        result=ChaoxingData.fromListHtml(visible,client,CountdownCheck.NOW).ddls.getJSONObject(0);
+        check(result.optString("estimatedDueAt").equals("2027-01-08T02:51:00Z")&&!result.has("readUrl"),"Unavailable detail leaves only estimate");
+        replies.put("mooc1.chaoxing.com/work/detail","截止时间 2026-12-20 23:59");
         CampusData.Batch batch=client.read("chaoxing",term);
         check(batch.ddls.length()==1&&batch.successfulCourses.contains("c:cl"),"Verified login and per-course read");
         check(batch.ddls.getJSONObject(0).getString("dueAt").equals("2026-12-20T15:59:00Z"),"Read detail to get exact deadline");

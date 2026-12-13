@@ -26,7 +26,7 @@ final class CampusSync {
         JSONObject out=new JSONObject(),paths=new JSONObject();for(String host:CampusHttp.HOSTS)try{
             boolean relevant=source.equals("chaoxing")?host.endsWith(".chaoxing.com"):source.equals("venues")?host.equals("sports.sjtu.edu.cn"):host.equals(study?"j.sjtu.edu.cn":"i.sjtu.edu.cn");
             if(!relevant)continue;JSONObject scoped=new JSONObject();
-            for(String path:CampusCookies.PATHS){String value=CookieManager.getInstance().getCookie("https://"+host+path);scoped.put(path,value==null?"":value);}
+            for(String path:CampusCookies.paths(host)){String value=CookieManager.getInstance().getCookie("https://"+host+path);scoped.put(path,value==null?"":value);}
             paths.put(host,scoped);out.put(host,scoped.optString(host.equals("j.sjtu.edu.cn")?"/app/":"/"));
         }catch(Exception ignored){}try{out.put("_pathCookies",paths);if(source.equals("courses")||source.equals("exams"))out.put("_academicRoute",study?"study":"legacy");}catch(Exception ignored){}return out;
     }
@@ -40,20 +40,29 @@ final class CampusSync {
             prefs(c).edit().putString("status-"+source,s.toString()).apply();broadcast(c);
         }catch(Exception ignored){}
     }
-    static synchronized Future<?> sync(Context context,String source,JSONObject captured,Done done){
+    static Future<?> sync(Context context,String source,JSONObject captured,Done done){
+        return sync(context,source,captured,done,null,0);
+    }
+    static void fromChaoxingPage(Context c,String html,JSONObject captured,Done done){
+        sync(c,"chaoxing",captured,done,html,System.currentTimeMillis());
+    }
+    private static synchronized Future<?> sync(Context context,String source,JSONObject captured,Done done,String html,long readAt){
         Context c=context.getApplicationContext();if(busy){if(done!=null)done.done("已有同步在进行，请稍后查看状态。");return null;}
         if(source!=null&&!valid(source)){if(done!=null)done.done("未知校园来源。");return null;}
         busy=true;
         final String[] message={"本轮检查已完成。"};
         FutureTask<Void> task=new FutureTask<Void>(()->{
             try{
-                if(source!=null)message[0]=read(c,source,captured);
-                else for(String s:SOURCES){if(Thread.currentThread().isInterrupted())break;if(prefs(c).getBoolean("enabled-"+s,false))message[0]=read(c,s,null);}
+                if(source!=null)message[0]=read(c,source,captured,html,readAt);
+                else {
+                    TodoConnections.sync(c,null,null,false);
+                    for(String s:SOURCES){if(Thread.currentThread().isInterrupted())break;if(prefs(c).getBoolean("enabled-"+s,false))message[0]=read(c,s,null,null,0);}
+                }
             }catch(Exception ignored){message[0]="这次检查未完成，原有记录已保留。";}return null;
         }){@Override protected void done(){synchronized(CampusSync.class){busy=false;}if(done!=null)done.done(isCancelled()?"本轮同步已停止。":message[0]);}};
         WORKER.execute(task);return task;
     }
-    private static String read(Context c,String source,JSONObject captured){
+    private static String read(Context c,String source,JSONObject captured,String html,long readAt){
         long generation=prefs(c).getLong("generation-"+source,0);
         status(c,source,"reading","正在核对登录与读取数据…",0,false);
         prefs(c).edit().putLong("attempt-"+source,System.currentTimeMillis()).apply();
@@ -63,7 +72,7 @@ final class CampusSync {
             if(stored.isEmpty())throw new IllegalStateException("请先打开对应的官方页面登录。");
             JSONObject settings=term(c);
             CampusHttp client=new CampusHttp(new JSONObject(stored),message->status(c,source,"reading",message,0,false));
-            CampusData.Batch batch=client.read(source,settings);
+            CampusData.Batch batch=html==null?client.read(source,settings):ChaoxingData.fromListHtml(html,client,readAt);
             SharedPreferences data=ReminderScheduler.data(c);
             synchronized(CampusSync.class){
               if(Thread.currentThread().isInterrupted()||generation!=prefs(c).getLong("generation-"+source,0))return "已停止这次读取，原有记录已保留。";
@@ -76,10 +85,22 @@ final class CampusSync {
               secure.put("campus-"+source,client.session().toString());
               prefs(c).edit().putBoolean("enabled-"+source,true).apply();
             }
-            String note=source.equals("courses")?"读取成功，已保留 "+batch.events.length()+" 次早八，仅用于今晚提示，不放入待办。":"读取成功，返回 "+batch.count()+" 项。";
+            String note=source.equals("courses")?batch.courseSummary():"读取成功，返回 "+batch.count()+" 项。";
             if(batch.count()==0&&!source.equals("courses"))note+="已有记录暂保留。";
             if(source.equals("courses")&&!(batch.term==null?settings:batch.term).optBoolean("confirmed",false))note+="请先确认教学周，才能判断明天是否有早八。";
-            if(source.equals("venues"))note+="已过滤取消、已签退等历史订单。请在待办核对预约名称和起止时间。";
+            if(source.equals("venues")){
+                int complete=0,missing=0;
+                for(int j=0;j<batch.events.length();j++){
+                    JSONObject e=batch.events.getJSONObject(j);
+                    if("cancelled".equals(e.optString("status")))continue;
+                    if(e.optBoolean("venueIncomplete"))missing++;
+                    else if(ImportReview.exact(e)&&java.time.Instant.parse(e.getString("endsAt")).toEpochMilli()>=System.currentTimeMillis())complete++;
+                }
+                note="读取成功，近期有 "+complete+" 条预约已取得名称和时段。";
+                if(complete>0)note+="请在待办核对后保存。";
+                if(batch.events.length()==0)note+="列表为空，已保留原有记录。";
+                if(missing>0)batch.partial=true;
+            }
             if(source.equals("exams"))note+="请在待办核对考试名称和起止时间，确认后提前一周提醒。";
             if(source.equals("chaoxing"))note+="请在待办核对作业名称和完整截止时间。";
             if(!batch.warnings.isEmpty())note+=" "+String.join("；",batch.warnings.subList(0,Math.min(3,batch.warnings.size())));
@@ -102,7 +123,7 @@ final class CampusSync {
                     if(!data.edit().putString("records",CampusData.merge(new JSONObject(raw),batch,settings,System.currentTimeMillis()).toString()).commit())throw new IllegalStateException("这次没有保存成功，请重试。");
                 }
                 new SecureStore(c).put("campus-"+source,captured.toString());prefs(c).edit().putBoolean("enabled-"+source,true).putLong("attempt-"+source,System.currentTimeMillis()).apply();
-                String note=source.equals("courses")?"读取成功，已保留 "+batch.events.length()+" 次早八，仅用于今晚提示，不放入待办。":"读取成功，官方页面返回 "+batch.count()+" 项。";
+                String note=source.equals("courses")?batch.courseSummary():"读取成功，官方页面返回 "+batch.count()+" 项。";
                 if(batch.count()==0&&!source.equals("courses"))note+="已有记录保留。";
                 if(source.equals("courses")&&!(batch.term==null?settings:batch.term).optBoolean("confirmed"))note+="请确认教学第1周周一后补全具体日期。";
                 else if(source.equals("courses")&&batch.term!=null)note+="日期使用学校实际教学周校历。";
@@ -110,18 +131,6 @@ final class CampusSync {
                 status(c,source,batch.partial?"partial":"ready",note,batch.count(),true);changed(c);scheduleJob(c);return note;
             }
         }catch(Exception failure){String msg=failure.getMessage();String note=msg!=null&&msg.matches("(?s).*[\\u4e00-\\u9fff].*")?msg:"本次导入没有完成，已有记录保留。";status(c,source,"error",note,0,false);return note;}
-    }
-    static String fromChaoxingPage(Context c,String html,JSONObject captured){
-        try{
-            CampusData.Batch batch=ChaoxingData.fromListHtml(html);
-            synchronized(CampusSync.class){SharedPreferences data=ReminderScheduler.data(c);synchronized(data){
-                String raw=data.getString("records","");if(raw.isEmpty())throw new IllegalStateException("请先进入一次主页。");
-                if(!data.edit().putString("records",CampusData.merge(new JSONObject(raw),batch,term(c),System.currentTimeMillis()).toString()).commit())throw new IllegalStateException("这次没有保存成功，请重试。");
-            }
-            new SecureStore(c).put("campus-chaoxing",captured.toString());prefs(c).edit().putBoolean("enabled-chaoxing",true).putLong("attempt-chaoxing",System.currentTimeMillis()).apply();
-            String note="读取成功，已导入当前作业列表 "+batch.ddls.length()+" 项。未显示的旧记录保留；请在待办核对名称和完整截止时间。";
-            status(c,"chaoxing","partial",note,batch.ddls.length(),true);changed(c);scheduleJob(c);return note;}
-        }catch(Exception error){String message=error.getMessage();String note=message!=null&&message.matches("(?s).*[\\u4e00-\\u9fff].*")?message:"当前作业列表无法识别，原有记录保留。";status(c,"chaoxing","error",note,0,false);return note;}
     }
     static synchronized void stop(Context c,String source){
         prefs(c).edit().putLong("generation-"+source,prefs(c).getLong("generation-"+source,0)+1).putBoolean("enabled-"+source,false).apply();
@@ -137,7 +146,9 @@ final class CampusSync {
             String raw=data.getString("records","");if(raw.isEmpty())return false;JSONObject root=new JSONObject(raw);
             boolean changed=EarlyClasses.normalize(root);changed=ImportReview.normalize(root)||changed;
             if(changed){root.put("updatedAt",java.time.Instant.now().toString());if(!data.edit().putString("records",root.toString()).commit())return false;}
-            if(!prefs(c).getBoolean("review-migration-163",false))prefs(c).edit().putBoolean("review-migration-163",true).putLong("attempt-venues",0).apply();
+            if(!prefs(c).getBoolean("full-course-170",false))prefs(c).edit().putBoolean("full-course-170",true).putLong("attempt-courses",0).apply();
+            if(!prefs(c).getBoolean("cx-deadline-166",false))prefs(c).edit().putBoolean("cx-deadline-166",true).putLong("attempt-chaoxing",0).apply();
+            if(!prefs(c).getBoolean("venue-detail-165",false))prefs(c).edit().putBoolean("venue-detail-165",true).putLong("attempt-venues",0).apply();
             return changed;
         }catch(Exception ignored){return false;}}
     }

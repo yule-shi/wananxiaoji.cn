@@ -118,7 +118,7 @@ export function rollStateToTodayIfNeeded(state: SleepAppState, now = new Date())
 
   return {
     ...sanitized,
-    ddlItems: sanitized.ddlItems.map(item => item.scheduledToday ? { ...item, scheduledToday: false } : item),
+    ddlItems: sanitized.ddlItems.map(item => item.scheduledToday ? { ...item, scheduledToday: false,scheduledAt:undefined,scheduledForDate:undefined } : item),
     tonightPlan: {
       ...sanitized.tonightPlan,
       date: todayStr,

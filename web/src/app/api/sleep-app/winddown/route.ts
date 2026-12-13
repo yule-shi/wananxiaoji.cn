@@ -142,6 +142,11 @@ export async function POST(request: NextRequest) {
         : blocker ?? existingToday?.experienceBlocker ?? null;
 
       const record: SleepDayRecord = {
+        xiaomiDeepMinutes: existingToday?.xiaomiDeepMinutes,
+        xiaomiAwakeCount: existingToday?.xiaomiAwakeCount,
+        xiaomiStart: existingToday?.xiaomiStart,
+        xiaomiEnd: existingToday?.xiaomiEnd,
+        xiaomiSleepMinutes: existingToday?.xiaomiSleepMinutes,
         date: todayStr,
         bedtime,
         wakeTime: current.profile.wakeTimeTarget,
@@ -154,7 +159,7 @@ export async function POST(request: NextRequest) {
         actionShortTag: current.tonightPlan.actionShortTag,
         actionCompleted: isCompleted,
         experienceBlocker: effectiveBlocker,
-        morningEnergy: existingToday?.morningEnergy ?? null,
+        morningEnergy: current.morningFeels?.[todayStr] ?? existingToday?.morningEnergy ?? null,
         isGentleShiftWin,
         statusNote: buildCalendarCellStatus({ actionCompleted: isCompleted }),
       };

@@ -14,9 +14,9 @@ final class SystemFeatures {
     private final MainActivity activity;
     SystemFeatures(MainActivity activity){this.activity=activity;}
     void show(){
-        new AlertDialog.Builder(activity).setTitle("晚安小记 · 1.6.4-cn")
-                .setItems(new String[]{"通知与提醒","添加日程小部件","小米睡眠自动同步","云端同步与换机","应用与后台设置","校园连接：早八／考试／预约／学习通"},(d,n)->{
-                    if(n==0)reminders();if(n==1)pinWidget();if(n==2)activity.openXiaomi();if(n==3)activity.openCloud();if(n==4)appSettings();if(n==5)new CampusConnections(activity).show();
+        new AlertDialog.Builder(activity).setTitle("晚安小记 · 1.7.0-cn")
+                .setItems(new String[]{"通知与提醒","添加日程小部件","小米睡眠自动同步","云端同步与换机","应用与后台设置","校园连接：早八／考试／预约／学习通","待办来源 · Canvas、日历、笔记","主动建议 · DeepSeek"},(d,n)->{
+                    if(n==0)reminders();if(n==1)pinWidget();if(n==2)activity.openXiaomi();if(n==3)activity.openCloud();if(n==4)appSettings();if(n==5)new CampusConnections(activity).show();if(n==6)new TodoConnections(activity).show();if(n==7)new SupportSettings(activity).show();
                 }).setNegativeButton("关闭",null).show();
     }
     private void launch(Intent intent){
@@ -95,14 +95,27 @@ final class SystemFeatures {
     }
     void pinWidget(){
         AppWidgetManager manager=AppWidgetManager.getInstance(activity);
-        if(manager.isRequestPinAppWidgetSupported()){
-            try{
-                boolean requested=manager.requestPinAppWidget(new ComponentName(activity,AgendaWidget.class),null,null);
-                if(requested){Toast.makeText(activity,"已向桌面发起添加请求，请在系统弹窗中确认。",Toast.LENGTH_LONG).show();return;}
-            }catch(RuntimeException ignored){}
-        }
-        new AlertDialog.Builder(activity).setTitle("添加日程小部件")
-                .setMessage("回到桌面，长按空白处或双指捏合 → 小部件 → 搜索 → 安卓小部件 → 晚安小记·日程。\n\n默认展示未完成日程；点击卡片进入待办。可以拉大卡片显示更多事项。")
-                .setPositiveButton("知道了",null).show();
+        ComponentName provider=new ComponentName(activity,AgendaWidget.class);
+        int count=manager.getAppWidgetIds(provider).length;
+        if(count>0)AgendaWidget.updateAll(activity);
+        boolean requested=false;
+        if(count==0)try{
+            PendingIntent callback=PendingIntent.getBroadcast(activity,167,
+                new Intent(activity,AgendaWidget.class).setAction(AgendaWidget.PINNED),
+                PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            requested=manager.isRequestPinAppWidgetSupported()&&manager.requestPinAppWidget(provider,null,callback);
+        }catch(RuntimeException ignored){}
+        String manual="\n\n没出现弹窗？在桌面留出 4 × 2 空间，双指捏合 → 添加小部件 → 搜索 → 安卓小部件，找到「晚安小记·日程」并拖到桌面。";
+        String waiting=requested?"已请求添加，尚未检测到日程小部件。":"暂未检测到小部件，请手动添加。";
+        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("日程小部件")
+            .setMessage((count>0?"检测到 "+count+" 个小部件，已刷新。":waiting)+manual)
+            .setNeutralButton("重新检测",null).setPositiveButton("关闭",null).show();
+        Runnable check=()->{
+            int n=manager.getAppWidgetIds(provider).length;
+            if(n>0)AgendaWidget.updateAll(activity);
+            dialog.setMessage(n>0?"检测到 "+n+" 个日程小部件，已刷新。点卡片可进入待办。":"尚未检测到日程小部件。"+manual);
+        };
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->check.run());
+        if(requested)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).postDelayed(()->{if(dialog.isShowing()&&!activity.isDestroyed())check.run();},4500);
     }
 }

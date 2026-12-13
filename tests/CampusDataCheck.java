@@ -56,7 +56,7 @@ public final class CampusDataCheck {
         check(classState.getJSONArray("campusCoursePatterns").getJSONObject(0).getBoolean("hidden"),"Deleted week pattern remains hidden");
         check(classState.getJSONArray("campusEvents").getJSONObject(0).getBoolean("hidden"),"Hidden week pattern also hides expanded instances");
         CampusData.Batch empty=new CampusData.Batch("venues");check(CampusData.merge(state,empty,term(),now).getJSONArray("campusEvents").length()==1,"An empty response preserves old records");
-        check(CampusData.absoluteDeadline("截止时间 12-20 18:00").isEmpty(),"A missing year never creates a guessed deadline");
+        check(CampusData.absoluteDeadline("截止时间 12-20 18:00").isEmpty(),"Generic absolute parser only; Chaoxing-specific dates tested separately");
         check(CampusData.absoluteDeadline("作答时间 2026-12-01 08:00 至 2026-12-20 23:59").equals("2026-12-20T15:59:00Z"),"Deadline is end of range, not release time");
         check(CampusData.absoluteDeadline("{\"endTime\":1797778800000}").equals(Instant.ofEpochMilli(1797778800000L).toString()),"Quoted timestamp field");
         CampusData.Batch work=cx("未做","2026-12-20 23:59");JSONObject cxState=CampusData.merge(root(),work,term(),now);

@@ -110,6 +110,10 @@ export function ImportDdlModal({
       <SheetPanel testId="import-panel">
         <SheetHeader title="导入待办" onClose={onClose} />
 
+        {(window as any).WananNative?.openTodoSources && <div className="mt-3 space-y-2">
+          <button type="button" className="btn btn-tonal w-full text-xs" onClick={()=>{onClose();(window as any).WananNative.openTodoSources();}}>连接 Canvas、小米日历或导入笔记</button>
+          <p className="muted text-xs">以下为单次导入，不会自动刷新。</p>
+        </div>}
         <div className="mt-3 grid grid-cols-4 gap-1.5">
           {(
             [

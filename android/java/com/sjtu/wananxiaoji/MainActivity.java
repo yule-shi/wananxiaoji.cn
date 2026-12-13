@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
 
     private static final String ALLOWED_HOST = "appassets.androidplatform.net";
     private static final String ENTRY_URL = "https://appassets.androidplatform.net/sleep?client=android-apk";
-    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.6.4-cn";
+    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.7.0-cn";
     private static final String OFFLINE_BASE_URL = "https://offline.wananxiaoji.local/";
     private static final String OFFLINE_SCHEME = "wanan-offline";
     private static final String STATE_LAST_URL = "last_target_url";
@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
         rootLayout.addView(progressBar, barParams);
 
         setContentView(rootLayout);
+        if(savedInstanceState==null)rootLayout.post(()->new TodoConnections(this).shared(getIntent()));
         configureSystemBars();
         configureWebView();
         campusReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){recordsChanged();if(cloud!=null)cloud.queue();}};
@@ -501,6 +502,8 @@ public class MainActivity extends Activity {
         ReminderScheduler.reschedule(this);
         AgendaWidget.updateAll(this);
         CampusSync.auto(this);
+        TodoConnections.auto(this);
+        SupportJob.foreground(this,false);
         if(webView!=null&&!showingOfflinePage)webView.evaluateJavascript("window.WananOpenPage&&window.WananOpenPage()",null);
         if (webView != null && !showingOfflinePage) {
             if (!isNetworkAvailable()) showOfflinePage();
@@ -585,12 +588,17 @@ public class MainActivity extends Activity {
     void openCloud(){cloud.show();}
 
     @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);setIntent(intent);pendingOpenPage=intent.getStringExtra("open-page");
+        super.onNewIntent(intent);setIntent(intent);new TodoConnections(this).shared(intent);pendingOpenPage=intent.getStringExtra("open-page");
         if(webView!=null&&!showingOfflinePage)webView.evaluateJavascript("window.WananOpenPage&&window.WananOpenPage()",null);
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==167){
+            if(TodoConnections.allowed(this))new TodoConnections(this).calendar();
+            else new android.app.AlertDialog.Builder(this).setTitle("未开启日历读取").setMessage("只有授权后才能选择系统日历。也可以分享或粘贴待办文本。")
+                .setPositiveButton("应用设置",(d,i)->features.appSettings()).setNegativeButton("关闭",null).show();
+        }
         if(code==150){
             ReminderScheduler.reschedule(this);
             Toast.makeText(this,ReminderScheduler.permitted(this)?"系统通知已允许，请再确认准时提醒权限。":"通知尚未允许，可在应用信息中开启。",Toast.LENGTH_LONG).show();
@@ -606,7 +614,7 @@ public class MainActivity extends Activity {
                 if(!parsed.has("profile")||!parsed.has("calendarDays")||!parsed.has("ddlItems"))return false;
                 boolean saved;
                 synchronized(state){ if(!state.getString("records","").equals(expected))return false; saved=state.edit().putString("records",json).commit(); }
-                if(saved){cloud.queue();ReminderScheduler.reschedule(MainActivity.this);AgendaWidget.updateAll(MainActivity.this);}
+                if(saved){SupportJob.foreground(MainActivity.this,false);cloud.queue();ReminderScheduler.reschedule(MainActivity.this);AgendaWidget.updateAll(MainActivity.this);}
                 return saved;
             } catch(Exception error){return false;}
         }
@@ -615,8 +623,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openCloud() { runOnUiThread(cloud::show); }
         @JavascriptInterface public void openSystemFeatures() { runOnUiThread(features::show); }
         @JavascriptInterface public void openNotifications() { runOnUiThread(features::reminders); }
+        @JavascriptInterface public void openSupport(){runOnUiThread(()->new SupportSettings(MainActivity.this).show());}
+        @JavascriptInterface public String supportHome(){return SupportJob.home(MainActivity.this);}
+        @JavascriptInterface public String scheduleSupport(String id,String clock,String date){
+            if(id==null||id.length()>180||clock==null||date==null)return "请重新选择";
+            try{
+                synchronized(state){
+                    JSONObject root=new JSONObject(state.getString("records",""));
+                    String error=SupportData.schedule(root,id,clock,date,System.currentTimeMillis());
+                    if(!error.isEmpty())return error;
+                    if(!state.edit().putString("records",root.toString()).commit())return "保存失败";
+                }
+                recordsChanged();cloud.queue();SupportJob.foreground(MainActivity.this,false);return "";
+            }catch(Exception e){return "请确认时间或刷新后重试";}
+        }
+        @JavascriptInterface public void openTodoSources() {runOnUiThread(()->new TodoConnections(MainActivity.this).show());}
         @JavascriptInterface public void addAgendaWidget() { runOnUiThread(features::pinWidget); }
-        @JavascriptInterface public String appVersion() { return "1.6.4-cn"; }
+        @JavascriptInterface public String appVersion() { return "1.7.0-cn"; }
         @JavascriptInterface public boolean examWeekReminderEnabled() { return ReminderScheduler.options(MainActivity.this).optBoolean("examWeekEnabled",true); }
         @JavascriptInterface public void openCampusConnections() { runOnUiThread(()->{pendingOpenPage="campus";new CampusConnections(MainActivity.this).show();}); }
         @JavascriptInterface public void openCampusSource(String source) { runOnUiThread(()->{if(CampusSync.valid(source)){pendingOpenPage="campus";new CampusConnections(MainActivity.this).login(source);}}); }

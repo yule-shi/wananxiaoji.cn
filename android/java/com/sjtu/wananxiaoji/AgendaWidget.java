@@ -13,10 +13,14 @@ import org.json.JSONObject;
 import com.sjtu.wananxiaoji.cn.R;
 
 public final class AgendaWidget extends AppWidgetProvider {
+    static final String PINNED="com.sjtu.wananxiaoji.cn.PINNED";
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids){for(int id:ids)update(c,manager,id);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager manager,int id,Bundle options){update(c,manager,id);}
     @Override public void onReceive(Context c,Intent i){
         super.onReceive(c,i);
+        if(PINNED.equals(i.getAction())&&AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,AgendaWidget.class)).length>0){
+            updateAll(c);android.widget.Toast.makeText(c,"已添加晚安小记日程",android.widget.Toast.LENGTH_SHORT).show();
+        }
         if("com.sjtu.wananxiaoji.WIDGET_REFRESH".equals(i.getAction())){updateAll(c);ReminderScheduler.reschedule(c);}
     }
     static void updateAll(Context c){

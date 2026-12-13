@@ -78,6 +78,8 @@ export interface ReasonPreset {
 
 export interface SleepDayRecord {
   date: string; // YYYY-MM-DD in Asia/Shanghai
+  xiaomiDeepMinutes?:number; xiaomiAwakeCount?:number;
+  xiaomiStart?:number; xiaomiEnd?:number; xiaomiSleepMinutes?:number;
   bedtime: string; // HH:mm
   wakeTime: string; // HH:mm
   isEarlySleep: boolean;
@@ -95,6 +97,7 @@ export interface SleepDayRecord {
 }
 
 export interface ImportedReview {
+  sourceId?:string;venueIncomplete?:boolean;
   reviewRequired?:boolean;reviewSource?:string;reviewedSource?:string;reviewedAt?:string;
   sourceValues?:Record<string,string>;sourceReadAt?:string;
 }
@@ -106,6 +109,12 @@ export interface AppDdlItem extends ImportedReview {
   title: string;
   courseOrGroup: string;
   dueAt: string; // ISO-8601
+  scheduledAt?:string;scheduledForDate?:string;
+  syncOrigin?:string;
+  partialDeadline?:string;
+  estimatedDueAt?: string;
+  estimateReadAt?: string;
+  deadlineNote?: string;
   source: DdlSource;
   completed: boolean;
   completedAt: string | null;
@@ -123,6 +132,7 @@ export interface CampusEvent extends ImportedReview {
   title: string; location?: string; startsAt?: string; endsAt?: string; date?: string;
   timeText?: string; timeConfirmed: boolean; status: "active" | "cancelled" | "needs_confirmation";
   sourceStatus?: string; userMuted?: boolean; userConfirmed?: boolean;
+  scheduledAt?:string;
   completed?:boolean;completedAt?:string|null;hidden?:boolean;scheduledToday?:boolean;scheduledForDate?:string;
 }
 export interface CampusCoursePattern {
@@ -180,6 +190,7 @@ export interface WakeEventSummary {
 }
 
 export interface SleepAppState {
+  morningFeels?: Record<string,MorningEnergyLevel>;
   campusEvents?: CampusEvent[];
   campusCoursePatterns?: CampusCoursePattern[];
   campusTerm?: {year:number;semester:string;confirmed:boolean;weekOneMonday:string};

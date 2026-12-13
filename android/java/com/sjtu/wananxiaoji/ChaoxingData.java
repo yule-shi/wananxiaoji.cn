@@ -51,6 +51,9 @@ final class ChaoxingData {
         if(out.isEmpty()&&!html.matches("(?s).*(暂无课程|没有课程|还没有课程|未加入课程|暂无数据).*") )throw new IllegalStateException("学习通网页版课程列表结构未识别。");return out;
     }
     static CampusData.Batch fromListHtml(String html)throws Exception{
+        return fromListHtml(html,null,System.currentTimeMillis());
+    }
+    static CampusData.Batch fromListHtml(String html,CampusHttp http,long readAt)throws Exception{
         authorizedHtml(html);CampusData.Batch batch=new CampusData.Batch("chaoxing");batch.partial=true;Set<String> ids=new HashSet<>();
         Matcher li=Pattern.compile("(?is)<li\\b([^>]*)>(.*?)</li>").matcher(html);
         while(li.find()){
@@ -58,9 +61,10 @@ final class ChaoxingData {
             String course=p.getOrDefault("courseid",""),clazz=p.getOrDefault("classid",p.getOrDefault("clazzid",""));
             if(course.isEmpty()||clazz.isEmpty())continue;
             JSONObject c=new JSONObject().put("id",course).put("classId",clazz).put("title","学习通");
-            JSONArray tasks=CampusData.assignments(li.group(),c);for(int i=0;i<tasks.length();i++){JSONObject item=tasks.getJSONObject(i);item.remove("readUrl");if(ids.add(item.getString("id")))batch.ddls.put(item);}
+            JSONArray tasks=CampusData.assignments(li.group(),c,readAt);for(int i=0;i<tasks.length();i++){JSONObject item=tasks.getJSONObject(i);if(ids.add(item.getString("id")))batch.ddls.put(item);}
         }
         if(batch.ddls.length()==0&&!html.matches("(?s).*(暂无作业|没有作业|暂无数据).*"))throw new IllegalStateException("当前页面还没有可识别的作业列表，请先打开「我的作业」。");
-        batch.warnings.add("仅导入当前已加载列表；未显示的记录保留，缺失截止时间可手动确认");return batch;
+        ChaoxingReader.enrich(batch,http);
+        batch.warnings.add("仅导入当前列表，保留未显示的记录");return batch;
     }
 }

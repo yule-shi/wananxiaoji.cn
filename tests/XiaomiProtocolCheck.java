@@ -20,6 +20,7 @@ public final class XiaomiProtocolCheck {
         equal(rows.size(),1);
         JSONObject record=rows.values().iterator().next();
         equal(record.getInt("minutes"),380);
+        equal(record.getInt("xiaomiDeepMinutes"),100);equal(record.getInt("xiaomiAwakeCount"),2);
         String day=rows.keySet().iterator().next();
         JSONObject previous=new JSONObject().put("date",day).put("actionLabel","我的真实小动作").put("actionCompleted",true).put("sleepQuality","good");
         JSONObject original=new JSONObject().put("profile",new JSONObject().put("targetBedtime","23:30"))

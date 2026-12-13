@@ -58,6 +58,12 @@ public final class CampusLoginActivity extends Activity {
         Button back=new Button(this);back.setText("返回");back.setOnClickListener(v->finish());bar.addView(back);
         read=new Button(this);read.setText("登录后读取并导入");bar.addView(read,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));root.addView(bar);
         status=new TextView(this);status.setTextSize(12);status.setPadding(16,4,16,8);status.setText("在官方页面完成本人登录，再点击上方读取。这里只导入课表、考试、已有预约或作业信息。");
+        if(source.equals("venues")){
+            Button orders=new Button(this);orders.setText("我的订单");
+            orders.setOnClickListener(v->web.loadUrl("https://sports.sjtu.edu.cn/pc/#/Order"));
+            root.addView(orders);
+            status("登录交大体育后，点「我的订单」查看预约，再点「登录后读取并导入」。");
+        }
         if(academic()){
             LinearLayout entries=new LinearLayout(this);
             Button portal=new Button(this);portal.setText("学在交大");entries.addView(portal,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));
@@ -70,7 +76,7 @@ public final class CampusLoginActivity extends Activity {
             Button courses=new Button(this);courses.setText("我的课程");entries.addView(courses,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));
             Button tasks=new Button(this);tasks.setText("我的作业");entries.addView(tasks,new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));root.addView(entries);
             courses.setOnClickListener(v->{status("在官方页面看到本人课程后，点击上方读取。");web.loadUrl("https://i.chaoxing.com/base?t="+System.currentTimeMillis());});
-            tasks.setOnClickListener(v->{status("等待官方作业列表加载完成，再点击上方读取。这里只导入当前列表，未显示的记录保留。");web.loadUrl("https://mooc1-api.chaoxing.com/mooc-ans/mooc2/work/all-task");});
+            tasks.setOnClickListener(v->{status("先读取列表。若缺少时间，可在网页打开作业详情再点读取，无需开始答题。");web.loadUrl("https://mooc1-api.chaoxing.com/mooc-ans/mooc2/work/all-task");});
         }
         root.addView(status);
         ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);root.addView(progress,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,5));
@@ -98,6 +104,18 @@ public final class CampusLoginActivity extends Activity {
             }
             CookieManager.getInstance().flush();read.setEnabled(false);status("正在验证登录和读取数据，请稍候…");
             String page=web.getUrl()==null?"":web.getUrl();
+            if(source.equals("chaoxing")&&ChaoxingReader.detailUrl(page)){
+                // Pick just the visible deadline label. Never invoke an answer button.
+                web.evaluateJavascript("(document.body.innerText.match(/(?:截止时间|截至时间|结束时间)\\s*[:：]?\\s*(?:20\\d{2}[-.年\\/])?\\d{1,2}[-.月\\/]\\d{1,2}日?\\s+\\d{1,2}[:：]\\d{2}/g)||[]).join(' ')",value->{
+                    if(isDestroyed())return;
+                    try{
+                        if(!page.equals(web.getUrl()))throw new IllegalStateException();
+                        String label=(String)new org.json.JSONTokener(value).nextValue();
+                        if(CampusData.absoluteDeadline(label).isEmpty()&&CampusData.shortDeadline(label).isEmpty())throw new IllegalStateException();
+                        pickAssignment(label);
+                    }catch(Exception e){result("本页没有读到明确截止时间。请返回「我的作业」读取列表。");}
+                });return;
+            }
             if(source.equals("chaoxing")&&ChaoxingPageScript.listUrl(page)){
                 web.evaluateJavascript(ChaoxingPageScript.build(),value->{
                     if(isDestroyed())return;
@@ -105,7 +123,8 @@ public final class CampusLoginActivity extends Activity {
                     try{
                         Object decoded=new org.json.JSONTokener(value==null?"null":value).nextValue();org.json.JSONObject payload=new org.json.JSONObject((String)decoded);
                         if(payload.has("error")){result(payload.getString("error"));return;}
-                        result(CampusSync.fromChaoxingPage(this,payload.getString("html"),capture()));
+                        status("正在核对作业截止时间…");
+                        CampusSync.fromChaoxingPage(this,payload.getString("html"),capture(),message->runOnUiThread(()->result(message)));
                     }catch(Exception error){result("当前作业列表未读取成功，请等待官方页面加载完成后再试。");}
                 });return;
             }
@@ -123,6 +142,38 @@ public final class CampusLoginActivity extends Activity {
         });
         String url=source.equals("chaoxing")?"https://passport2.chaoxing.com/login?loginType=1&newversion=true&fid=-1":source.equals("venues")?"https://sports.sjtu.edu.cn/pc/":source.equals("courses")?"https://j.sjtu.edu.cn/app/ui/timetable":"https://j.sjtu.edu.cn/app/ui/exam";
         web.loadUrl(url);
+    }
+    private void pickAssignment(String label)throws Exception{
+        SharedPreferences records=ReminderScheduler.data(this);
+        String snapshot=records.getString("records","");
+        org.json.JSONObject root=new org.json.JSONObject(snapshot);
+        org.json.JSONArray all=root.getJSONArray("ddlItems");
+        List<Integer> indexes=new ArrayList<>();List<String> titles=new ArrayList<>();
+        for(int i=0;i<all.length();i++){
+            org.json.JSONObject row=all.getJSONObject(i);
+            if("chaoxing".equals(row.optString("source"))&&!row.optBoolean("hidden")&&!row.optBoolean("completed")){
+                indexes.add(i);titles.add(row.optString("title")+" · "+row.optString("courseOrGroup"));
+            }
+        }
+        read.setEnabled(true);
+        if(indexes.isEmpty()){status("请先从「我的作业」导入列表，再打开作业详情读取。");return;}
+        status("请核对作业名称和时间。");
+        new android.app.AlertDialog.Builder(this).setTitle(label+"\n选择对应的作业")
+          .setItems(titles.toArray(new String[0]),(d,k)->{
+            try{
+                int index=indexes.get(k);
+                org.json.JSONObject item=all.getJSONObject(index);
+                org.json.JSONObject before=new org.json.JSONObject(item.toString());
+                item.put("dueAt","");item.remove("deadlineNote");item.remove("partialDeadline");
+                CampusData.detailTime(item,label,System.currentTimeMillis());
+                ImportReview.prepare(item,before,System.currentTimeMillis());
+                root.put("updatedAt",java.time.Instant.now().toString());
+                synchronized(records){
+                    if(!snapshot.equals(records.getString("records",""))||!records.edit().putString("records",root.toString()).commit())throw new IllegalStateException();
+                }
+                CampusSync.changed(this);result("读取成功，请到待办核对时间和年份，再保存。");
+            }catch(Exception e){result("记录发生变更，请重新点击读取。");}
+          }).setNegativeButton("取消",null).show();
     }
     @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();if(waitingForApp){waitingForApp=false;status("已返回。请等待官方网页完成登录；若还停在确认页，可按页面提示重试。");}}}
     @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}

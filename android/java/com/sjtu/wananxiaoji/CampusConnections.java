@@ -15,7 +15,7 @@ final class CampusConnections {
     void login(String source){if(!CampusSync.valid(source))return;activity.startActivity(new Intent(activity,CampusLoginActivity.class).putExtra("source",source));}
     void show(){
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(24,0,24,18);
-        text(box,"校本部 · 课表仅保留早八，在「今晚」提示明早有课，不放入待办。考试使用交我办「学在交大」，教务网保留为备用入口。场馆平台使用本人校园登录，学习通单独登录。首次读取后会显示实际返回的数量。登录态保存在本 App 内，不进入日程云备份。");
+        text(box,"校本部 · 整学期课时用于建议，仅早八，在「今晚」提示明早有课，不放入待办。考试使用交我办「学在交大」，教务网保留为备用入口。场馆平台使用本人校园登录，学习通单独登录。首次读取后会显示实际返回的数量。登录态保存在本 App 内，不进入日程云备份。");
         JSONObject all=CampusSync.status(activity);
         for(String source:CampusSync.SOURCES){
             JSONObject s=all.optJSONObject(source);String note=s==null?"尚未验证登录":s.optString("message","尚未验证登录");
@@ -24,14 +24,14 @@ final class CampusConnections {
         }
         button(box,"使用已保存会话检查更新",()->CampusSync.sync(activity,null,null,m->activity.runOnUiThread(()->{if(!activity.isDestroyed())new AlertDialog.Builder(activity).setTitle("同步结果").setMessage(m+"\n各来源的详细状态可回到连接页查看。").setPositiveButton("知道了",null).show();})));
         button(box,"学年、教学周与晚间时间",this::term);
-        CheckBox background=new CheckBox(activity);background.setText("允许系统在后台约每小时检查一次");background.setChecked(CampusSync.prefs(activity).getBoolean("background",false));box.addView(background);
+        CheckBox background=new CheckBox(activity);background.setText("允许系统约每小时检查校园、Canvas 和所选日历");background.setChecked(CampusSync.prefs(activity).getBoolean("background",false));box.addView(background);
         background.setOnCheckedChangeListener((b,checked)->{CampusSync.prefs(activity).edit().putBoolean("background",checked).apply();CampusSync.scheduleJob(activity);});
         text(box,"后台检查由系统安排，网络和省电策略可能推迟；会话失效会保留旧数据，重新登录后再更新。场馆这里只读取已有预约。");
         button(box,"停止某一来源的自动同步",()->new AlertDialog.Builder(activity).setTitle("停止自动同步")
                 .setItems(new String[]{"早八 · 学在交大","我的考试 · 学在交大","场馆预约","学习通作业"},(d,n)->{CampusSync.stop(activity,CampusSync.SOURCES[n]);Toast.makeText(activity,"已停止同步，导入记录保留。",Toast.LENGTH_LONG).show();})
                 .setNegativeButton("取消",null).show());
         ScrollView scroll=new ScrollView(activity);scroll.addView(box);
-        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.6.4-cn").setView(scroll).setPositiveButton("关闭",null).show();
+        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.7.0-cn").setView(scroll).setPositiveButton("关闭",null).show();
     }
     void term(){
         JSONObject current=CampusSync.term(activity);LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(28,0,28,12);
@@ -52,7 +52,7 @@ final class CampusConnections {
                 if(evening.getSelectedItemPosition()==1)t.put("periodTimes",new JSONObject().put("start11","18:30").put("end11","19:15").put("start12","19:25").put("end12","20:10").put("end13","20:50"));
                 android.content.SharedPreferences data=ReminderScheduler.data(activity);synchronized(data){
                     JSONObject root=new JSONObject(data.getString("records","{}"));root.put("campusTerm",t);
-                    CampusData.Batch b=new CampusData.Batch("courses");b.termKey=CampusData.termKey(t);JSONArray patterns=root.optJSONArray("campusCoursePatterns");if(patterns!=null)for(int i=0;i<patterns.length();i++){JSONObject p=patterns.getJSONObject(i);if(b.termKey.equals(p.optString("termKey")))b.patterns.put(p);}
+                    CampusData.Batch b=new CampusData.Batch("courses");b.termKey=CampusData.termKey(t);JSONArray patterns=root.optJSONArray("supportCourses");if(patterns==null)patterns=root.optJSONArray("campusCoursePatterns");if(patterns!=null)for(int i=0;i<patterns.length();i++){JSONObject p=patterns.getJSONObject(i);if(b.termKey.equals(p.optString("termKey")))b.patterns.put(p);}
                     JSONArray expanded=CampusData.expand(b.patterns,t);for(int i=0;i<expanded.length();i++)b.events.put(expanded.getJSONObject(i));
                     if(!data.edit().putString("records",CampusData.merge(root,b,t,System.currentTimeMillis()).toString()).commit())throw new IllegalStateException();
                 }

@@ -41,7 +41,7 @@ public class ImportReviewCheck {
         check(!ImportReview.normalize(legacy),"Migration idempotent");
         check(CampusData.absoluteDeadline("截止时间 2027-01-20 23:59 <script>var endTime=1797778800000;</script>").equals("2027-01-20T15:59:00Z"),"Visible labelled deadline takes precedence over unrelated script timestamp");
         check(CampusData.absoluteDeadline("{\"endTime\":1797778800000,\"deadline\":1897778800000}").isEmpty(),"Conflicting timestamps never silently pick one");
-        check(CampusData.absoluteDeadline("截止时间 01-20 23:59").isEmpty(),"No inferred year or default23:59");
+        check(CampusData.absoluteDeadline("截止时间 01-20 23:59").isEmpty(),"Generic parser leaves abbreviated date to Chaoxing detail logic");
         System.out.println("PASS import review and exam week: "+checks+" assertions; source parsing, migration, full name/range/deadline confirmation, resync preservation/invalidation, concurrent changes, exact weekly alarm and cancelled-booking filtering");
     }
 }

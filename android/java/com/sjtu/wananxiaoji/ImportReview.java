@@ -15,11 +15,51 @@ final class ImportReview {
     }catch(Exception ignored){return false;}}
     static boolean pending(JSONObject e){return imported(e)&&(!exact(e)||e.optString("reviewedAt").isEmpty()||!e.optString("reviewSource").equals(e.optString("reviewedSource")));}
     static JSONObject values(JSONObject e)throws Exception{
-        JSONObject v=new JSONObject();for(String k:new String[]{"title","location","date","dueAt","startsAt","endsAt","sourceStatus"})v.put(k,e.optString(k));return v;
+        JSONObject v=new JSONObject();for(String k:new String[]{"title","location","date","dueAt","startsAt","endsAt","sourceStatus"})v.put(k,e.optString(k));
+        if(e.has("partialDeadline"))v.put("partialDeadline",e.optString("partialDeadline"));
+        if(e.has("estimatedDueAt"))v.put("estimatedDueAt",e.optString("estimatedDueAt"));
+        return v;
     }
-    static String version(JSONObject v){return CampusData.id(new JSONArray().put(v.optString("title")).put(v.optString("location")).put(v.optString("date")).put(v.optString("dueAt")).put(v.optString("startsAt")).put(v.optString("endsAt")).put(v.optString("sourceStatus")).toString());}
+    static String version(JSONObject v){JSONArray fields=new JSONArray().put(v.optString("title")).put(v.optString("location")).put(v.optString("date")).put(v.optString("dueAt")).put(v.optString("startsAt")).put(v.optString("endsAt")).put(v.optString("sourceStatus"));
+        if(v.has("partialDeadline"))fields.put("md:"+v.optString("partialDeadline"));
+        if(v.has("estimatedDueAt"))fields.put(v.optString("estimatedDueAt"));
+        return CampusData.id(fields.toString());
+    }
+    private static boolean close(String a,String b){
+        try{return Math.abs(Instant.parse(a).toEpochMilli()-Instant.parse(b).toEpochMilli())<=120000;}
+        catch(Exception invalid){return false;}
+    }
     static void prepare(JSONObject e,JSONObject previous,long now)throws Exception{
         if(!imported(e))return;
+        if(previous!=null&&"chaoxing".equals(e.optString("source"))&&!e.optBoolean("completed")
+                &&e.optString("dueAt").isEmpty()&&!e.has("estimatedDueAt")&&!e.has("partialDeadline")){
+            JSONObject old=previous.optJSONObject("sourceValues");
+            if(old!=null&&!old.optString("dueAt").isEmpty())e.put("dueAt",old.optString("dueAt"));
+            else if(old!=null&&old.has("partialDeadline"))e.put("partialDeadline",old.optString("partialDeadline"));
+        }
+        if(previous!=null&&e.has("partialDeadline")&&previous.optJSONObject("sourceValues")!=null){
+            String old=previous.optJSONObject("sourceValues").optString("dueAt");
+            try{
+                if(Instant.parse(old).atZone(CampusData.CN).format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm",Locale.ROOT)).equals(e.optString("partialDeadline"))){
+                    e.put("dueAt",old);e.remove("partialDeadline");e.remove("deadlineNote");
+                }
+            }catch(Exception ignored){}
+        }
+        // A partial refresh must not erase the owner's work when a timer disappears.
+        if(previous!=null&&"chaoxing".equals(e.optString("source"))&&!e.optBoolean("completed")
+                &&e.optString("dueAt").isEmpty()&&!e.has("partialDeadline")&&!e.has("estimatedDueAt")&&previous.has("estimatedDueAt")){
+            e.put("estimatedDueAt",previous.optString("estimatedDueAt")).put("estimateReadAt",previous.optString("estimateReadAt"));
+        }
+        // Ignore minute rounding, but require fresh review for a moved deadline.
+        if(previous!=null&&e.has("estimatedDueAt")){
+            JSONObject old=previous.optJSONObject("sourceValues");
+            String estimate=e.optString("estimatedDueAt");
+            if(old!=null&&close(old.optString("estimatedDueAt"),estimate)){
+                e.put("estimatedDueAt",old.optString("estimatedDueAt"));
+            }else if(old!=null&&close(old.optString("dueAt"),estimate)){
+                e.remove("estimatedDueAt");e.remove("estimateReadAt");e.put("dueAt",old.optString("dueAt"));
+            }
+        }
         JSONObject raw=values(e);String key=version(raw);
         e.put("reviewRequired",true).put("reviewSource",key).put("sourceValues",raw).put("sourceReadAt",Instant.ofEpochMilli(now).toString());e.remove("userMuted");
         if(previous!=null&&key.equals(previous.optString("reviewedSource"))&&!previous.optString("reviewedAt").isEmpty()){

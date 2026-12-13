@@ -1,4 +1,4 @@
-import {needsReview} from "./import-review";
+import {displayTitle,needsReview} from "./import-review";
 import {isCourse} from "./early-classes";
 import { getShanghaiDateStr, getShanghaiHourMinute } from "@/lib/sleep-metrics";
 import {
@@ -162,10 +162,10 @@ export function buildDdlProactivePrompt(
 
   return {
     hasUrgent: true,
-    title: `「${nearest.title}」${dueLabel}截止`,
+    title: `「${displayTitle(nearest)}」${dueLabel}${nearest.kind==="exam"||nearest.kind==="reservation"?"开始":"截止"}`,
     body: "先排到今天做一点，晚上能轻松不少。",
     ddlId: nearest.id,
-    ddlTitle: nearest.title,
+    ddlTitle: displayTitle(nearest),
     dueLabel,
   };
 }

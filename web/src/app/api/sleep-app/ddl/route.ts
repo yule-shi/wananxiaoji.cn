@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
           if (target) {
             const nextCompleted = !target.completed;
             if (nextCompleted && current.profile.ddlDeleteOnComplete) {
-              ddlItems = ddlItems.flatMap(item => item.id !== body.id ? [item] : item.source === "chaoxing" ? [{...item,hidden:true}] : []);
+              ddlItems = ddlItems.flatMap(item => item.id !== body.id ? [item] : (item.source === "chaoxing" || !!item.syncOrigin) ? [{...item,hidden:true}] : []);
             } else {
               ddlItems = ddlItems.map((item) =>
                 item.id === body.id
@@ -64,12 +64,12 @@ export async function POST(request: NextRequest) {
             }
           }
         } else if (body.action === "delete" && typeof body.id === "string" && body.id.trim()) {
-          ddlItems = ddlItems.flatMap(item => item.id !== body.id ? [item] : item.source === "chaoxing" ? [{...item,hidden:true}] : []);
+          ddlItems = ddlItems.flatMap(item => item.id !== body.id ? [item] : (item.source === "chaoxing" || !!item.syncOrigin) ? [{...item,hidden:true}] : []);
         } else if (body.action === "clear_completed") {
-          ddlItems = ddlItems.flatMap(item => !item.completed ? [item] : item.source === "chaoxing" ? [{...item,hidden:true}] : []);
+          ddlItems = ddlItems.flatMap(item => !item.completed ? [item] : (item.source === "chaoxing" || !!item.syncOrigin) ? [{...item,hidden:true}] : []);
         } else if (body.action === "schedule_today" && typeof body.id === "string" && body.id.trim()) {
           ddlItems = ddlItems.map((item) =>
-            item.id === body.id && !item.completed ? { ...item, scheduledToday: !item.scheduledToday } : item,
+            item.id === body.id && !item.completed ? { ...item, scheduledToday: !item.scheduledToday, scheduledAt:undefined, scheduledForDate:new Date(now.getTime()+28800000).toISOString().slice(0,10) } : item,
           );
         } else if (body.action === "set_due" && body.id && body.dueAt && Number.isFinite(Date.parse(body.dueAt))) {
           ddlItems = ddlItems.map(item=>item.id===body.id?{...item,dueAt:new Date(body.dueAt!).toISOString()}:item);

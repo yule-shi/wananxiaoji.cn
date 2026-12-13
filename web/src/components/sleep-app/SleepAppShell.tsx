@@ -559,6 +559,8 @@ export function SleepAppShell({
           )}
           {activePage === 0 && (
             <TonightHomeView
+              todayEnergy={state.morningFeels?.[getShanghaiDateStr(new Date())]}
+              items={displayTodos(state)}
               theme={state.profile.theme}
               profile={state.profile}
               reasonPresets={state.reasonPresets}

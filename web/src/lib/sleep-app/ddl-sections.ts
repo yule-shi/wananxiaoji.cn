@@ -18,7 +18,7 @@ export function groupDdlItems(items: AppDdlItem[], now = new Date()) {
       due < now.getTime() && !(item.campusItem && item.endsAt && Date.parse(item.endsAt)>=now.getTime()) ? "previous" : days === 0 ? "today" : days <= 2 ? "twoDays" : days <= 7 ? "week" : "later";
     groups[key].push(item);
   }
-  const orderingTime=(item:AppDdlItem)=>Date.parse(item.dueAt || (item.campusItem&&item.eventDate?`${item.eventDate}T23:59:59+08:00`:""))||0;
+  const orderingTime=(item:AppDdlItem)=>Date.parse(item.dueAt || item.estimatedDueAt || (item.campusItem&&item.eventDate?`${item.eventDate}T23:59:59+08:00`:""))||0;
   for (const [key, list] of Object.entries(groups)) {
     list.sort((a,b) => key === "completed" ? (b.completedAt || b.dueAt).localeCompare(a.completedAt || a.dueAt) :
       key === "previous" ? orderingTime(b)-orderingTime(a) : orderingTime(a)-orderingTime(b));
