@@ -97,7 +97,7 @@ export interface SleepDayRecord {
 }
 
 export interface ImportedReview {
-  sourceId?:string;venueIncomplete?:boolean;
+  sourceId?:string;venueIncomplete?:boolean;venueProjectMissing?:boolean;
   reviewRequired?:boolean;reviewSource?:string;reviewedSource?:string;reviewedAt?:string;
   sourceValues?:Record<string,string>;sourceReadAt?:string;
 }

@@ -42,14 +42,64 @@ final class VenueData {
         }
         return null;
     }
+    // Never use the complete order text as the title or location. Only keep a
+    // short project/field label adjoining a time range or in a named field.
+    private static String label(String raw){
+        String text=raw.replaceAll("20\\d\\d[-/.年]\\d{1,2}[-/.月]\\d{1,2}日?"," ")
+            .replaceAll("^[\\s()（）,，；;、|/·:：-]+|[\\s()（）,，；;、|/·:：-]+$","")
+            .replaceAll("\\s+"," ");
+        if(text.length()>55||text.matches(".*(订单|姓名|学号|手机|电话|入场码|核销|密码|支付|验证码|预约人|取消|[0-9０-９]{6}|[¥￥@<>]).*")
+            ||text.matches("[\\d\\s:：./-]+|场地|预约|场馆|未命名|null"))return "";
+        return text;
+    }
+    private static String combine(String a,String b){
+        if(a.isEmpty()||b.contains(a))return b;
+        if(b.isEmpty()||a.contains(b))return a;
+        return a+" "+b;
+    }
+    private static String project(JSONObject obj){
+        return label(value(obj,"sportName","sportname","sportsName","itemName","itemname","projectName",
+            "projectname","sportItemName","sportTypeName","siteName","sitename"));
+    }
+    private static String field(JSONObject obj){
+        return label(value(obj,"subSitename","subSiteName","subsitename","fieldName","spaceName","courtName"));
+    }
+    private static boolean generic(String text){
+        return text.isEmpty()||text.matches("(?:场地|场|球场|场馆|[A-Za-z])?\\s*[0-9０-９一二三四五六七八九十]+\\s*(?:号场地|号场|号|场)?");
+    }
+    private static JSONArray textSlots(JSONObject row)throws Exception{
+        JSONArray a=new JSONArray();
+        String info=normalize(value(row,"spaceInfo"));
+        Matcher times=RANGE.matcher(info);
+        int end=0;
+        while(times.find()){
+            String before=label(info.substring(end,times.start()));
+            a.put(new JSONObject().put("scheduleTime",times.group(1)+"-"+times.group(2)).put("textLabel",before));
+            end=times.end();
+        }
+        if(a.length()==1&&value(a.optJSONObject(0),"textLabel").isEmpty())
+            a.getJSONObject(0).put("textLabel",label(info.substring(end)));
+        return a;
+    }
     private static JSONArray readSlots(JSONObject row)throws Exception{
         JSONArray a=slots(row);
         if(a!=null)return a;
-        a=new JSONArray();
-        Matcher times=RANGE.matcher(normalize(value(row,"spaceInfo")));
-        while(times.find())a.put(new JSONObject().put("scheduleTime",times.group(1)+"-"+times.group(2)));
+        a=textSlots(row);
         if(a.length()==0)a.put(row);
         return a;
+    }
+    // Match only within one verified order. Ambiguous time ranges stay separate.
+    private static int matching(JSONArray list,JSONObject slot,int count){
+        if(list.length()==1&&count==1)return 0;
+        String id=value(slot,"scheduleId"),when=range(slot),d=day(slot);
+        int hit=-1;
+        for(int i=0;i<list.length();i++){
+            JSONObject x=list.optJSONObject(i);if(x==null)continue;
+            if(!id.isEmpty()&&id.equals(value(x,"scheduleId")))return i;
+            if(!when.isEmpty()&&when.equals(range(x))&&(d.isEmpty()||day(x).isEmpty()||d.equals(day(x))))
+                hit=hit==-1?i:-2;
+        }
+        return hit;
     }
     private static String range(JSONObject slot){
         String raw=normalize(value(slot,"scheduleTime","time","timeAppointment"));
@@ -64,15 +114,29 @@ final class VenueData {
         if(!name(detail).isEmpty())venue=name(detail);
         if(!state(detail).isEmpty())status=state(detail);
         JSONArray listed=readSlots(row),actual=detail==null?null:slots(detail);
+        JSONArray notes=textSlots(row);
+        if(detail!=null&&actual==null){
+            JSONArray detailNotes=textSlots(detail);
+            if(detailNotes.length()>0)actual=detailNotes;
+        }
         JSONArray spaces=actual==null?listed:actual;
-        String location=value(row,"venueAddress","venueAddr","venueaddress","spaceInfo");
+        // Do not drop an existing slot if a detail response only covers part of the order.
+        if(spaces.length()<listed.length())spaces=listed;
+        boolean[] used=new boolean[spaces.length()];
+        String location=value(row,"venueAddress","venueAddr","venueaddress");
         if(location.isEmpty())location=value(detail,"venueaddress","venueAddress","campusName");
         for(int j=0;j<spaces.length();j++){
             JSONObject slot=spaces.optJSONObject(j);
             if(slot==null){b.partial=true;continue;}
+            int index=spaces==listed?j:matching(listed,slot,spaces.length());
+            JSONObject base=index<0?null:listed.optJSONObject(index);
             String d=day(slot);
+            if(d.isEmpty()&&base!=null)d=day(base);
+            if(d.isEmpty())d=day(detail);
             if(d.isEmpty())d=day(row);
             String time=range(slot);
+            if(time.isEmpty()&&base!=null)time=range(base);
+            if(time.isEmpty()&&detail!=null&&spaces.length()==1)time=range(detail);
             if(time.isEmpty()&&spaces.length()==1&&listed.length()==1){
                 time=range(listed.optJSONObject(0));
                 if(time.isEmpty()){
@@ -80,13 +144,43 @@ final class VenueData {
                     if(m.find()){String candidate=m.group(1)+"-"+m.group(2);if(!m.find())time=candidate;}
                 }
             }
-            String field=value(slot,"subSitename","subSiteName","fieldName","spaceName");
-            String title=venue.isEmpty()?name(slot):venue;
-            if(!field.isEmpty()&&!title.isEmpty()&&!title.contains(field))title+=" · "+field;
-            // A richer response must keep the list item's identity for merges and deletions.
-            JSONObject keySlot=listed.optJSONObject(j);
-            String key=order+"|"+value(keySlot,"scheduleId","subSiteId")+"|"+j;
-            JSONObject e=CampusData.event("venue-"+CampusData.id(key),"venues","reservation",title,title.isEmpty()&&!field.isEmpty()?field:location);
+            String building=venue.isEmpty()?name(slot):venue;
+            String sport="",court="";
+            for(JSONObject source:new JSONObject[]{slot,base,detail,row}){
+                String candidate=project(source);
+                if(sport.isEmpty()&&!building.equals(candidate))sport=candidate;
+                if(court.isEmpty())court=field(source);
+            }
+            String info=label(value(slot,"textLabel"));
+            if(info.isEmpty()&&slot!=row){
+                JSONArray nested=textSlots(slot);
+                if(nested.length()==1)info=value(nested.optJSONObject(0),"textLabel");
+            }
+            int note=matching(notes,slot,spaces.length());
+            if(info.isEmpty()&&note>=0)info=value(notes.optJSONObject(note),"textLabel");
+            if(!building.isEmpty()&&info.startsWith(building))info=label(info.substring(building.length()));
+            String item=combine(sport,court);
+            if(!info.isEmpty()){
+                if(item.isEmpty()||info.contains(item))item=info;
+                else if(generic(info)&&court.isEmpty())item=combine(item,info);
+                else if(!generic(info)&&generic(item))item=combine(info,item);
+                else if(!sport.isEmpty()&&info.contains(sport)&&court.isEmpty())item=info;
+                else if(!court.isEmpty()&&info.contains(court)&&sport.isEmpty())item=info;
+            }
+            if(item.equals(building))item="";
+            String title=building;
+            if(!building.isEmpty()&&!item.isEmpty()&&!building.contains(item))
+                title=item.startsWith(building)?item:building+" · "+item;
+            // Use the same key as the 1.7.0 list even if details reorder time slots.
+            int keyIndex=index>=0?index:j;
+            if(keyIndex<used.length&&used[keyIndex]){
+                keyIndex=0;while(keyIndex<used.length&&used[keyIndex])keyIndex++;
+            }
+            if(keyIndex<used.length)used[keyIndex]=true;
+            JSONObject keySlot=listed.optJSONObject(keyIndex);
+            String key=order+"|"+value(keySlot,"scheduleId","subSiteId")+"|"+keyIndex;
+            JSONObject e=CampusData.event("venue-"+CampusData.id(key),"venues","reservation",title,building.isEmpty()&&!item.isEmpty()?item:location);
+            e.put("venueBase",building).put("venueProjectMissing",generic(item));
             e.put("sourceId",order).put("sourceStatus",status).put("status","needs_confirmation");
             CampusData.setTime(e,d+" "+time);
             classify(e);
@@ -108,7 +202,7 @@ final class VenueData {
             boolean need=false;
             for(int j=0;j<one.events.length();j++){
                 JSONObject e=one.events.getJSONObject(j);
-                if(eligible(e,today)&&(!ImportReview.exact(e)||name(row).isEmpty()))need=true;
+                if(eligible(e,today)&&(!ImportReview.exact(e)||e.optBoolean("venueProjectMissing")))need=true;
             }
             if(client!=null&&need&&lookups<12&&!Thread.currentThread().isInterrupted()){
                 lookups++;
@@ -133,13 +227,13 @@ final class VenueData {
             b.partial|=one.partial;b.warnings.addAll(one.warnings);
             for(int j=0;j<one.events.length();j++){
                 JSONObject e=one.events.getJSONObject(j);
-                if(client!=null&&eligible(e,today)&&!ImportReview.exact(e)){
+                if(client!=null&&eligible(e,today)&&(!ImportReview.exact(e)||e.optBoolean("venueProjectMissing"))){
                     missing++;e.put("venueIncomplete",true);
                 }
                 b.events.put(e);
             }
         }
-        if(missing>0)b.warnings.add(missing+" 条预约资料不全，可在待办点「重新读取预约」或手动补全。");
+        if(missing>0)b.warnings.add(missing+" 条预约缺少项目或时段，请在待办核对。");
         return b;
     }
     private static boolean eligible(JSONObject e,LocalDate today){

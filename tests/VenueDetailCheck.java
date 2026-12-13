@@ -49,7 +49,7 @@ public class VenueDetailCheck {
             .put(order("done",19)).put(order("full",1).put("venuename","完整场馆").put("spaceInfo","场地 ９ 08：00～09：00"));
         CampusData.Batch old=VenueData.parse(rows);
         CampusData.Batch b=VenueData.read(rows,transport,today);
-        check(client.calls.equals(Arrays.asList("test0","test1","test2")),"Only incomplete current orders need read-only details");
+        check(client.calls.equals(Arrays.asList("test0","test1","test2","full")),"Field number alone also needs project lookup; only incomplete current orders need read-only details");
         check(!b.events.toString().contains("sensitive-fixture"),"Personal contact and admission code must not enter records");
         for(int i=0;i<3;i++){
             JSONObject event=b.events.getJSONObject(i);
@@ -90,6 +90,39 @@ public class VenueDetailCheck {
         JSONObject noName=detail("blank","");
         b=VenueData.read(new JSONArray().put(noName),transport,today);
         check(b.events.getJSONObject(0).getBoolean("venueIncomplete"),"A generic sub-site alone is not a venue name");
+        client.calls.clear();
+        JSONObject gym=order("gym",1).put("venuename","学生中心").put("venueAddress","校园地址")
+            .put("spaceInfo","健身房 场地1 (21:00-22:00)");
+        JSONArray personal=new JSONArray().put(gym)
+            .put(order("expired",8).put("venuename","其他场馆").put("spaceInfo","健身房 场地1 (21:00-22:00)"))
+            .put(order("cancelled",2).put("venuename","学生中心").put("spaceInfo","健身房 场地1 (21:00-22:00)"));
+        b=VenueData.read(personal,transport,today);
+        JSONObject booked=b.events.getJSONObject(0);
+        check(booked.getString("title").equals("学生中心 · 健身房 场地1"),"Preserve project and field before range");
+        check(!booked.optBoolean("venueIncomplete")&&booked.getString("startsAt").equals("2031-01-04T13:00:00Z")
+            &&booked.getString("endsAt").equals("2031-01-04T14:00:00Z"),"Correct local range");
+        check(client.calls.isEmpty()&&b.events.getJSONObject(1).getString("status").equals("cancelled")
+            &&b.events.getJSONObject(2).getString("status").equals("cancelled"),"No extra lookup or cancelled slot leakage");
+        JSONObject minimal=order("gym",1).put("venuename","学生中心").put("spaceInfo","21:00-22:00");
+        JSONObject legacy=CampusData.merge(new JSONObject(),VenueData.parse(new JSONArray().put(minimal)),new JSONObject(),now);
+        String oldId=legacy.getJSONArray("campusEvents").getJSONObject(0).getString("id");
+        JSONObject updated=CampusData.merge(legacy,VenueData.read(new JSONArray().put(gym),transport,today),new JSONObject(),now);
+        JSONObject enriched=updated.getJSONArray("campusEvents").getJSONObject(0);
+        check(updated.getJSONArray("campusEvents").length()==1&&enriched.getString("id").equals(oldId)&&enriched.getString("title").contains("场地1"),"Upgrade in place");
+        updated=ImportReview.confirm(updated,oldId,new JSONObject(enriched.toString()).put("title","自定义运动"),now);
+        updated=CampusData.merge(updated,VenueData.read(new JSONArray().put(minimal),transport,today),new JSONObject(),now);
+        check(updated.getJSONArray("campusEvents").getJSONObject(0).getString("title").equals("自定义运动"),"Temporary detail outage preserves reviewed project");
+        JSONObject rich=detail("gym","学生中心");
+        rich.getJSONArray("space").getJSONObject(0).put("siteName","健身房").put("subSitename","场地1").put("scheduleTime","21:00-22:00");
+        client.responses.put("gym",rich);
+        JSONObject refreshed=VenueData.read(new JSONArray().put(minimal),transport,today).events.getJSONObject(0);
+        check(client.calls.contains("gym")&&refreshed.getString("title").equals(booked.getString("title")),"Building and time alone trigger structured project lookup");
+        JSONObject multi=order("mixed",1).put("venueName","体育馆").put("spaceInfo","羽毛球 场地2（17：00～18：00）<br>乒乓球 3号桌 (19:00-20:00)");
+        b=VenueData.parse(new JSONArray().put(multi));
+        check(b.events.length()==2&&b.events.getJSONObject(0).getString("title").equals("体育馆 · 羽毛球 场地2")
+            &&b.events.getJSONObject(1).getString("title").equals("体育馆 · 乒乓球 3号桌"),"Each time keeps its own project");
+        JSONObject unsafe=order("privacy",1).put("venueName","体育馆").put("spaceInfo","入场码 123456 (21:00-22:00)");
+        check(!VenueData.parse(new JSONArray().put(unsafe)).events.toString().contains("123456"),"No admission secrets");
         System.out.println("PASS VenueDetailCheck: "+checks+" checks");
     }
 }

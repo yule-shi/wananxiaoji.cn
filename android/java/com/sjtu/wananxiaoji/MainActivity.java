@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
 
     private static final String ALLOWED_HOST = "appassets.androidplatform.net";
     private static final String ENTRY_URL = "https://appassets.androidplatform.net/sleep?client=android-apk";
-    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.7.0-cn";
+    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.7.1-cn";
     private static final String OFFLINE_BASE_URL = "https://offline.wananxiaoji.local/";
     private static final String OFFLINE_SCHEME = "wanan-offline";
     private static final String STATE_LAST_URL = "last_target_url";
@@ -639,7 +639,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openTodoSources() {runOnUiThread(()->new TodoConnections(MainActivity.this).show());}
         @JavascriptInterface public void addAgendaWidget() { runOnUiThread(features::pinWidget); }
-        @JavascriptInterface public String appVersion() { return "1.7.0-cn"; }
+        @JavascriptInterface public String appVersion() { return "1.7.1-cn"; }
         @JavascriptInterface public boolean examWeekReminderEnabled() { return ReminderScheduler.options(MainActivity.this).optBoolean("examWeekEnabled",true); }
         @JavascriptInterface public void openCampusConnections() { runOnUiThread(()->{pendingOpenPage="campus";new CampusConnections(MainActivity.this).show();}); }
         @JavascriptInterface public void openCampusSource(String source) { runOnUiThread(()->{if(CampusSync.valid(source)){pendingOpenPage="campus";new CampusConnections(MainActivity.this).login(source);}}); }

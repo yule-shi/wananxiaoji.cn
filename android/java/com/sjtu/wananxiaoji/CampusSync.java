@@ -96,7 +96,7 @@ final class CampusSync {
                     if(e.optBoolean("venueIncomplete"))missing++;
                     else if(ImportReview.exact(e)&&java.time.Instant.parse(e.getString("endsAt")).toEpochMilli()>=System.currentTimeMillis())complete++;
                 }
-                note="读取成功，近期有 "+complete+" 条预约已取得名称和时段。";
+                note="读取成功，近期有 "+complete+" 条预约已取得项目和时段。";
                 if(complete>0)note+="请在待办核对后保存。";
                 if(batch.events.length()==0)note+="列表为空，已保留原有记录。";
                 if(missing>0)batch.partial=true;

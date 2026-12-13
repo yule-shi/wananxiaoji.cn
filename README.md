@@ -1,8 +1,8 @@
-# 晚安小记 · 国内版 1.7.0
+# 晚安小记 · 国内版 1.7.1
 
 ## 下载
 
-**最新版 1.7.0-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0-source.zip) · [SHA-256](downloads/1.7.0/SHA256SUMS.txt)
+**最新版 1.7.1-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1-source.zip) · [SHA-256](downloads/1.7.1/SHA256SUMS.txt)
 
 已安装同签名国内版的用户可直接覆盖安装。DeepSeek 主动建议默认关闭，开启后使用自己的 API Key，按个人账户计费。
 
@@ -11,6 +11,7 @@
 
 | 版本 | 主要更新 | 下载与校验 |
 | --- | --- | --- |
+| 1.7.0 | 主动建议与任务排程 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0-source.zip) · [SHA-256](downloads/1.7.0/SHA256SUMS.txt) |
 | 1.6.7 | Canvas 订阅、系统日历和笔记分享 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7-source.zip) · [SHA-256](downloads/1.6.7/SHA256SUMS.txt) |
 | 1.6.6 | 学习通截止时间 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.6/wanan-xiaoji-cn-1.6.6.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.6/wanan-xiaoji-cn-1.6.6-source.zip) · [SHA-256](downloads/1.6.6/SHA256SUMS.txt) |
 | 1.6.5 | 场馆预约与考试 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.5/wanan-xiaoji-cn-1.6.5.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.5/wanan-xiaoji-cn-1.6.5-source.zip) · [SHA-256](downloads/1.6.5/SHA256SUMS.txt) |
@@ -18,7 +19,13 @@
 
 </details>
 
-可覆盖同签名的 1.6.7-cn，保留本机记录。进入设置 → 校园连接 → 学习通作业 → 我的作业。刷新并等页面显示本人列表后，点「登录后读取并导入」。请在「待办」核对日期和时间。
+## 1.7.1 场馆预约
+
+预约标题保留场馆、项目和场地号，例如「学生中心 · 健身房 场地1」。只有场馆和时间时，尝试从相同订单的详情补读。仍缺少项目时，待办会提示手动补充。支付超时或已取消的预约不进入待办。
+
+升级后在「待办」点预约下的「查看官方记录」，在官方页面登录，点「我的订单」再点「登录后读取并导入」。相同订单和时段更新原卡片。项目变化后请重新核对并保存。已结束的预约不会重新显示。
+
+本次用模拟订单验证了文字和结构化字段、同一时段的取消订单、多个时段、旧记录更新及详情读取失败。实际字段仍以学校返回为准，未使用个人账号或真机联网测试。
 
 ## 1.7.0 主动建议
 
@@ -55,7 +62,7 @@
 
 ## 安装
 
-应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.7.0-cn，versionCode 114，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
+应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.7.1-cn，versionCode 115，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
 
 右上角齿轮 → 设置顶部「通知、小部件与数据」。可进入通知、日程小部件、小米、云端及「校园连接：早八／考试／预约／学习通」。品牌偏好选项不能代替数据连接。
 

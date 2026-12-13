@@ -1,0 +1,2 @@
+90dd9a6b463a6bd6b9b83acb6bf634c7e2922362b0c6004c35a5ec94f053600f  wanan-xiaoji-cn-1.7.1.apk
+62d29548044cc10da0e13fcbdbb5e2e59c45a7b1fb52671030735630bff16b8c  wanan-xiaoji-cn-1.7.1-source.zip

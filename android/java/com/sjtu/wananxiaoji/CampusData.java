@@ -263,7 +263,10 @@ final class CampusData {
                     &&previous.optString("sourceStatus").equals(e.optString("sourceStatus"))
                     &&(e.optString("date").isEmpty()||e.optString("date").equals(previous.optString("date")))
                     &&(e.optString("startsAt").isEmpty()||e.optString("startsAt").equals(previous.optString("startsAt"))&&e.optString("endsAt").equals(previous.optString("endsAt")))
-                    &&(e.optString("title").isEmpty()||e.optString("title").equals(previous.optString("title")))){
+                    &&(e.optString("title").isEmpty()||e.optString("title").equals(previous.optString("title"))
+                        ||(e.optBoolean("venueProjectMissing")&&!e.optString("venueBase").isEmpty()
+                            &&e.optString("venueBase").equals(previous.optString("venueBase"))
+                            &&!previous.optBoolean("venueProjectMissing")))){
                     // A temporary detail outage doesn't erase the last complete, matching snapshot.
                     e=new JSONObject(previous.toString()).put("venueIncomplete",true);
                 }else ImportReview.prepare(e,previous,now);

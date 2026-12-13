@@ -1,24 +1,24 @@
 {
-  "version": "1.7.0-cn",
+  "version": "1.7.1-cn",
   "applicationId": "com.sjtu.wananxiaoji.cn",
-  "versionCode": 114,
+  "versionCode": 115,
   "verifiedOn": "2026-12-13",
-  "apkSha256": "c539147dbff7bb56bef4efe3c70c6565766af1055292a7cfd9a973898eafc207",
-  "apkBytes": 276005,
+  "apkSha256": "90dd9a6b463a6bd6b9b83acb6bf634c7e2922362b0c6004c35a5ec94f053600f",
+  "apkBytes": 280101,
   "signerCertificateSha256": "5cbcb1347577d21095bebeee88f72bcd84ea9fe866ffa36e40a13bc2007bfc6e",
   "assetSha256": {
     "app.css": "24b57a3b8a924b922bb0655ed3cb93e21d66315a0d90a45098f4ec1d1b22b028",
-    "app.js": "1f64743cad400277c2d9d87f0999180dfc6caaa844ed2c44c1f9bccbae6b8108",
+    "app.js": "c17ddac7e2e021abf631a7ac9fb5bec07732f1280f6be6007ff5ea861b2d4209",
     "index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48"
   },
   "passed": [
-    "APK v2/v3, zipalign, version, signer vs 1.6.7, asset byte comparison",
+    "APK v2/v3, zipalign, version, signer vs 1.7.0, asset byte comparison",
     "CampusDataCheck StudyAtSjtuCheck ReminderPlanCheck CampusNavigationCheck CampusHttpCheck ChaoxingCheck EarlyClassCheck ImportReviewCheck VenueDetailCheck CountdownCheck TodoDataCheck SupportCheck XiaomiProtocolCheck",
     "chaoxing-page.cjs, ddl-rules.cjs, personal-proof.cjs, phone-ui.cjs (Chromium, 360/393 px, synthetic data and native bridge mock)",
-    "27 support assertions covering privacy, real vs planned sleep, timetable, steps, overlap prevention, schedule confirmation and alarms"
+    "29 VenueDetailCheck assertions including project and court extraction, order reconciliation, same-time cancellations, multiple slots, missing fields and failed detail requests. Phone UI checks title, range and cancellation."
   ],
   "limitations": [
-    "No personal key, live DeepSeek request, real campus sync or Android phone notification delivery tested.",
+    "Synthetic venue and campus responses only. No live school account, DeepSeek key or physical Xiaomi tested.",
     "Steps pasted separately, not automatic. Timing uses configured wake target and Shanghai timezone.",
     "Existing compiler warnings for duplicate JSX style in breathing display and deprecated Android onBackPressed"
   ]

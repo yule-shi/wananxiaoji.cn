@@ -254,6 +254,7 @@ export function DdlTodoView({
                       <span className="badge">{item.kind === "exam" ? "学在交大" : item.kind === "reservation" ? "交大场馆" : item.syncOrigin==='android-cal'?'系统日历':item.syncOrigin==='shared-note'?'笔记待办':SOURCE_LABELS[item.source]}</span>
                       {!item.completed && needsReview(item) && <span className="badge badge-amber">待核对</span>}
                       {item.kind === 'exam' && !needsReview(item) && <span className="faint">{examWeekEnabled() ? '考试提前一周提醒' : '考试一周提醒已关闭'}</span>}
+                      {item.venueProjectMissing && needsReview(item) && <span className="muted">项目未读到，可在核对时补上</span>}
                       {item.venueIncomplete && !needsReview(item) && <span className="muted">本次详情未读全，沿用已核对记录</span>}
                       {item.sourceMissing && <span className="faint">来源暂未返回</span>}
                     </div>
