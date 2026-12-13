@@ -21,7 +21,8 @@ import { attachVisitorCookie, resolveVisitorContext } from "@/lib/visitor";
 export async function POST(request: NextRequest) {
   const visitor = resolveVisitorContext(request);
   const body = (await request.json().catch(() => ({}))) as {
-    mode?: "select" | "update_preset" | "set_capsule" | "unseal_capsule" | "record_morning_feel";
+    reason?: string;
+    mode?: "custom_plan" | "select" | "update_preset" | "set_capsule" | "unseal_capsule" | "record_morning_feel";
     reasonId?: string;
     actionId?: string;
     customActionLabel?: string;
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
           };
           responseMeta = {
             capsule,
-            message: `已存到明早：${capsule.shortTag}。不是戒掉快乐，是留到明早醒来拆。`,
+            message: `明天的小礼物已存好。`,
           };
           return {
             ...current,
@@ -174,6 +175,22 @@ export async function POST(request: NextRequest) {
               ? { ...current.latestWakeEvent, morningEnergy: energy }
               : current.latestWakeEvent,
           };
+        }
+
+        if (body.mode === "custom_plan") {
+          const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+          const action = typeof body.customActionLabel === "string" ? body.customActionLabel.trim() : "";
+          if (!reason || !action || reason.length > 48 || action.length > 80) throw new Error("请写下今晚的阻碍和应对方法");
+          if (findSleepAppGuardrailViolations(reason + " " + action).length) throw new Error("请换个说法再试一次");
+          const prior = current.reasonPresets.find(p=>p.label === reason);
+          const preset = prior || {id:"own_"+randomUUID(),label:reason,shortLabel:reason.slice(0,12),
+            regretHint:"今晚先试试自己选的小动作。",actions:[]};
+          const step = prior?.actions.find(a=>a.label===action) ||
+            {id:"act_"+randomUUID(),label:action,shortTag:action.slice(0,8)};
+          const updated = {...preset,actions:[step,...preset.actions.filter(a=>a.id!==step.id)]};
+          return {...current,reasonPresets:prior ? current.reasonPresets.map(p=>p.id===updated.id?updated:p) : [...current.reasonPresets,updated],
+            tonightPlan:{...current.tonightPlan,reasonId:updated.id,actionId:step.id,actionLabel:step.label,
+              actionShortTag:step.shortTag,completed:false,completedAt:null,updatedAt:effectiveNow.toISOString()}};
         }
 
         if (body.mode === "update_preset") {

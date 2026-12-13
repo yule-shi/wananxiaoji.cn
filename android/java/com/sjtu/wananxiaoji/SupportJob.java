@@ -23,7 +23,15 @@ public final class SupportJob extends JobService {
     static JSONObject state(Context c)throws Exception{return new JSONObject(ReminderScheduler.data(c).getString("records",""));}
     static int mode(Context c){return prefs(c).getInt("mode",1);}
     static SupportData.View view(Context c,JSONObject root,String scene,long now)throws Exception{
-        return SupportData.build(root,new JSONObject(prefs(c).getString("steps","{}")),now,scene,mode(c));
+        JSONObject steps=new JSONObject(prefs(c).getString("steps","{}"));
+        JSONObject history=null;
+        if("week".equals(scene))try{history=HealthArchive.read(c);HealthLog.steps(history,steps);}catch(Exception ignored){}
+        SupportData.View view=SupportData.build(root,steps,now,scene,mode(c));
+        if(history!=null&&HealthArchive.prefs(c).getBoolean("shareActivity",false)){
+            JSONArray comparisons=HealthLog.weekly(history);
+            if(comparisons.length()>0)view.packet.put("activityPatterns",comparisons);
+        }
+        return view;
     }
     static String request(String key,JSONObject data)throws Exception{
         String prompt="你为大学生提供睡眠支持。只用中文回复一个JSON对象，示例 {\"message\":\"先做一小段，给晚上留点余地。\",\"task\":-1}。"
@@ -32,7 +40,7 @@ public final class SupportJob extends JobService {
           +"last7按起床日期，priorActionDone为前一天的收尾；summary90原因计数为记录数与完成数，只看相关性。"
           +"scene为morning时回应体感或已做的小事；night时给一个简单收尾动作；week时指出一条有数据支持的观察，样本少就坦言不足。"
           +"day时结合课程、空档和任务轻重缓急，在choices里选一个task编号，没必要建议就填-1；其余场景填-1。mode为0只轻声支持，1建议下一步，2根据任务变化调整。"
-          +"不要提及运动、步数、疾病或诊断。只输出JSON。";
+          +"activityPatterns仅供周回顾了解长期背景，分组差异不能说明原因。不要推断个体健康或开运动处方。不要提及运动、步数、疾病或诊断。只输出JSON。";
         JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content",prompt))
             .put(new JSONObject().put("role","user").put("content",data.toString()));
         JSONObject req=new JSONObject().put("model","deepseek-v4-pro").put("messages",messages)
@@ -81,6 +89,7 @@ public final class SupportJob extends JobService {
             String key=new SecureStore(c).get(KEY);if(key.isEmpty())return;
             if(!enabled(c)||generation!=p.getInt("generation",0))return;
             p.edit().putLong("last-"+s,now).apply();
+            if(v.packet.has("activityPatterns")&&!HealthArchive.prefs(c).getBoolean("shareActivity",false))return;
             JSONObject a=SupportData.answer(v,request(key,v.packet));
             if(!enabled(c)||generation!=p.getInt("generation",0))return;
             a.put("date",v.day.toString()).put("digest",v.digest()).put("time",now);

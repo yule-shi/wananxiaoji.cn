@@ -28,7 +28,7 @@ final class SupportSettings {
     void show(){
         LinearLayout b=box();boolean active=SupportJob.enabled(a);
         CheckBox enabled=check(b,"启用 DeepSeek 主动建议",active);
-        line(b,"个人密钥由本机加密保存。启用后会自动调用 DeepSeek V4 Pro，按你的账户计费。发送睡眠、体感、行动统计及未来两周的时段与事项类型，不发送原始名称、位置、笔记或账号信息。");
+        line(b,"个人密钥由本机加密保存。启用后会自动调用 DeepSeek V4 Pro，按你的账户计费。发送睡眠、体感、行动统计及未来两周的时段与事项类型，不发送原始名称、位置、笔记或账号信息。可在「长期健康记录」中单独允许周回顾使用活动分组统计。");
         EditText key=new EditText(a);key.setSingleLine();key.setHint(p.getBoolean("saved",false)?"已保存，留空继续使用":"粘贴 DeepSeek API Key");
         key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);key.setSaveEnabled(false);b.addView(key);

@@ -117,7 +117,10 @@ final class XiaomiWire {
         return exchange(accepted(reply,session),session.getString("device"));
     }
     static JSONObject health(JSONObject session,JSONObject data)throws Exception{
-        String path="/app/v1/data/get_aggregated_fitness_data_by_time",nonce=nonce();
+        return health(session,data,"get_aggregated_fitness_data_by_time");
+    }
+    private static JSONObject health(JSONObject session,JSONObject data,String route)throws Exception{
+        String path="/app/v1/data/"+route,nonce=nonce();
         Map<String,String> fields=encrypt(path,data.toString(),nonce,session.getString("security"));
         String cookie="serviceToken="+session.getString("token")+"; cUserId="+session.getString("cuser")+"; userId="+session.getString("user")+"; locale=zh_cn";
         Reply reply=get(new URI("https://hlth.io.mi.com"+path+"?"+query(fields)),cookie,15000);
@@ -129,6 +132,29 @@ final class XiaomiWire {
         if(code==2||code==401)throw new LoginExpired();
         if(code!=0)throw new IllegalStateException("Data request not accepted");
         return result.getJSONObject("result");
+    }
+    static JSONArray history(JSONObject session,String source,java.time.LocalDate from,java.time.LocalDate to)throws Exception{
+        boolean weight=source.equals("weight")||source.equals("menstruation"),sport=source.equals("sport"),diet=source.equals("diet");
+        java.time.ZoneId zone=weight||sport||diet?HealthLog.Z:java.time.ZoneOffset.UTC;
+        long lo=from.atStartOfDay(zone).toEpochSecond(),hi=to.plusDays(1).atStartOfDay(zone).toEpochSecond()-1;
+        if(!weight&&!sport&&!diet)hi=to.atStartOfDay(zone).toEpochSecond();
+        JSONObject args=new JSONObject().put("reverse",true).put("limit",50)
+            .put("start_time",lo-(sport?1:86400)).put("end_time",Math.min(hi,System.currentTimeMillis()/1000));
+        if(diet)args.put("dining",0);else if(!sport)args.put("key",source);
+        if(!weight&&!sport&&!diet)args.put("tag","daily_report");
+        String route=diet?"get_diet_records_by_time":weight?"get_fitness_data_by_time":sport?"get_sport_records_by_time":"get_aggregated_fitness_data_by_time";
+        JSONArray rows=new JSONArray();java.util.Set<String> cursors=new java.util.HashSet<>();
+        for(int page=0;page<10;page++){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+            JSONObject result=health(session,args,route);
+            JSONArray part=result.getJSONArray(diet?"diet_records":sport?"sport_records":"data_list");
+            for(int i=0;i<part.length();i++)rows.put(part.get(i));
+            if(!result.optBoolean("has_more")&&result.optInt("has_more")!=1)return rows;
+            String cursor=result.optString("next_key","");
+            if(cursor.isEmpty()||cursor.equals("null")||!cursors.add(cursor))break;
+            args.put("next_key",cursor);
+        }
+        throw new IllegalStateException("Incomplete history");
     }
     static JSONArray sleepRows(JSONObject session)throws Exception{
         long end=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond();

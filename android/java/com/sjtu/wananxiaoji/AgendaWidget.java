@@ -28,16 +28,28 @@ public final class AgendaWidget extends AppWidgetProvider {
         for(int id:m.getAppWidgetIds(new ComponentName(c,AgendaWidget.class)))update(c,m,id);
     }
     private static void update(Context c,AppWidgetManager m,int id){
-        long now=System.currentTimeMillis();ZoneId zone=ZoneId.systemDefault();
+        long now=System.currentTimeMillis();ZoneId zone=CampusData.CN;
         List<JSONObject> items=ReminderPlan.agenda(ReminderScheduler.data(c).getString("records",""),now);
         RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.widget_agenda);
         views.setTextViewText(R.id.widget_date,Instant.ofEpochMilli(now).atZone(zone).format(DateTimeFormatter.ofPattern("M月d日 E",Locale.SIMPLIFIED_CHINESE)));
-        views.setTextViewText(R.id.widget_count,items.isEmpty()?"留一点空白":"日程与未完成事项 "+items.size());
+        SharedPreferences prefs=ReminderScheduler.data(c);
+        Intent add=new Intent(c,QuickAddActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        views.setOnClickPendingIntent(R.id.widget_add,PendingIntent.getActivity(c,75,add,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+        String last=prefs.getString("last-done",""),stamp=prefs.getString("last-at","");
+        views.setViewVisibility(R.id.widget_undo,last.isEmpty()?View.GONE:View.VISIBLE);
+        if(!last.isEmpty())views.setOnClickPendingIntent(R.id.widget_undo,WidgetAction.button(c,"undo",id,last,stamp));
         views.setViewVisibility(R.id.widget_empty,items.isEmpty()?View.VISIBLE:View.GONE);
-        views.setTextViewText(R.id.widget_empty,"没有待办事项\n可在 App 中连接校园日程或导入 DDL");
+        views.setTextViewText(R.id.widget_empty,"暂时没有未完成的日程");
         int height=m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,160);
         float scale=c.getResources().getConfiguration().fontScale;
-        int count=Math.max(1,Math.min(5,(height-(int)(42*scale+28))/(int)(34*scale+10)));
+        int count=Math.max(1,Math.min(5,(height-76)/(int)(44*Math.max(scale,1f))));
+        int pages=Math.max(1,(items.size()+count-1)/count);
+        int page=Math.min(pages-1,Math.max(0,prefs.getInt("page"+id,0)));
+        views.setTextViewText(R.id.widget_count,items.size()+" 项未完成"+(pages>1?"  "+(page+1)+"/"+pages:""));
+        views.setViewVisibility(R.id.widget_next,pages>1?View.VISIBLE:View.GONE);
+        views.setTextViewText(R.id.widget_next,page==pages-1?"首页":"下页");
+        views.setOnClickPendingIntent(R.id.widget_next,WidgetAction.button(c,"page",id,""+((page+1)%pages),""));
+        int[] checks={R.id.check1,R.id.check2,R.id.check3,R.id.check4,R.id.check5};
         int[] rows={R.id.row1,R.id.row2,R.id.row3,R.id.row4,R.id.row5};
         int[] titles={R.id.title1,R.id.title2,R.id.title3,R.id.title4,R.id.title5};
         int[] dates={R.id.date1,R.id.date2,R.id.date3,R.id.date4,R.id.date5};
@@ -48,10 +60,20 @@ public final class AgendaWidget extends AppWidgetProvider {
         PendingIntent campusClick=PendingIntent.getActivity(c,74,campusOpen,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_root,click);
         for(int i=0;i<rows.length;i++){
-            boolean show=i<count&&i<items.size();views.setViewVisibility(rows[i],show?View.VISIBLE:View.GONE);
+            int pos=page*count+i;boolean show=i<count&&pos<items.size();views.setViewVisibility(rows[i],show?View.VISIBLE:View.GONE);
             if(!show)continue;
-            JSONObject item=items.get(i);views.setTextViewText(titles[i],item.optString("title"));
+            JSONObject item=items.get(pos);
+            views.setContentDescription(checks[i],"完成 "+item.optString("title"));
+            views.setOnClickPendingIntent(checks[i],WidgetAction.button(c,"done",id,WidgetItems.token(item),""));
+            views.setTextViewText(titles[i],item.optString("title"));
             String when=item.optBoolean("ongoing")?"进行中":ReminderPlan.agendaDate(ReminderPlan.parseTime(item.optString("dueAt")),now,zone);
+            long end=ReminderPlan.parseTime(item.optString("endsAt",item.optString("busyUntil")));
+            if(end>0){
+                ZonedDateTime start=Instant.ofEpochMilli(ReminderPlan.parseTime(item.optString("dueAt"))).atZone(zone),z=Instant.ofEpochMilli(end).atZone(zone);
+                DateTimeFormatter hm=DateTimeFormatter.ofPattern("HH:mm");
+                if(item.optBoolean("ongoing"))when+=" "+start.format(hm);
+                when+="–"+(start.toLocalDate().equals(z.toLocalDate())?"":"次日 ")+z.format(hm);
+            }
             views.setTextViewText(dates[i],when+(item.optString("location").isEmpty()?"":" · "+item.optString("location")));
             views.setOnClickPendingIntent(rows[i],item.optBoolean("campusEvent")?campusClick:click);
         }

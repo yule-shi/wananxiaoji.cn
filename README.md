@@ -1,8 +1,8 @@
-# 晚安小记 · 国内版 1.7.1
+# 晚安小记 · 国内版 1.7.2
 
 ## 下载
 
-**最新版 1.7.1-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1-source.zip) · [SHA-256](downloads/1.7.1/SHA256SUMS.txt)
+**最新版 1.7.2-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2-source.zip) · [SHA-256](downloads/1.7.2/SHA256SUMS.txt)
 
 已安装同签名国内版的用户可直接覆盖安装。DeepSeek 主动建议默认关闭，开启后使用自己的 API Key，按个人账户计费。
 
@@ -11,6 +11,7 @@
 
 | 版本 | 主要更新 | 下载与校验 |
 | --- | --- | --- |
+| 1.7.1 | 场馆项目与场地号 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1-source.zip) · [SHA-256](downloads/1.7.1/SHA256SUMS.txt) |
 | 1.7.0 | 主动建议与任务排程 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0-source.zip) · [SHA-256](downloads/1.7.0/SHA256SUMS.txt) |
 | 1.6.7 | Canvas 订阅、系统日历和笔记分享 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7-source.zip) · [SHA-256](downloads/1.6.7/SHA256SUMS.txt) |
 | 1.6.6 | 学习通截止时间 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.6/wanan-xiaoji-cn-1.6.6.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.6/wanan-xiaoji-cn-1.6.6-source.zip) · [SHA-256](downloads/1.6.6/SHA256SUMS.txt) |
@@ -19,11 +20,30 @@
 
 </details>
 
+## 1.7.2 桌面日程、今晚安排与长期健康记录
+
+- 点桌面小部件的圆圈即可完成，点「撤销」恢复最近一次桌面勾选。右上角「＋ 添加」打开独立小窗，可设置日期、开始时间和可选结束时间。下一页可以查看超出显示高度的项目。标题仍打开待办。动作只改变本机记录，不向学校或系统日历提交。
+- 手动日程可以只有一个时间，也可以有起止时段。结束时间早于开始时间按次日处理。到点提醒沿用原开关，以开始时间为准。经过时段的未完成事项保留在「之前未完成」，已确认且仍有效的考试和预约同样保留。取消、来源撤销、删除和折叠规则依然有效。默认完成后保留，可在待办页调整。
+- 点底部三个圆点切页。已删除侧栏与横滑切换。主页直接编辑阻碍和应对方法，保存后可以再次选择。在「给明天留个小礼物」点「自己写」或「编辑礼物」。
+- [模拟数据首页预览](downloads/1.7.2/home.png)
+
+### 设置 → 长期健康记录
+
+先在「小米睡眠自动同步」连接本人账号。勾选睡眠历史及所需类别，填写起始日期，点「保存并读取」。默认回溯一年，可修改。每轮每类向前尝试最多 28 天，同时更新最近七天。自动检查至少间隔四小时，另请求系统约每十二小时运行一次，受网络、登录态和系统调度影响。手动点击保存可继续补读。刷新显示可查看各类记录天数及进度。停止读取可取消所有勾选并保存，清空只影响新增的长期记录。
+
+这是实验连接。步数、活动时长、活动消耗、活动次数、运动记录、心率、压力、血氧、体重、饮食、经期及睡眠依赖小米实际返回。只保留能识别的每日字段，不保存路线、食物名称和原始响应。体重取每日最后一次可识别测量。饮食仅在每条记录都有明确千卡字段时累加，不能据此断言全天摄入。经期仅读明确标记，不按日期推算。未识别到数值时可能只有记录天数。可按页面示例批量粘贴补记。手动与自动来源重叠时体重、步数和运动以随后读取的数据为准。
+
+新增档案经 Android Keystore 加密保存在本机，卸载可丢失，不跟随普通记录备份。原有睡眠同步、备份和主动建议设置单独生效。至少 28 对当天记录和次日晨起睡眠后比较两端各三分之一，需要组间有差异。缺失记录不补零。体重至少 14 个记录日才比较最早与最近两组均值。结果仅描述同期差异。
+
+周回顾可单独选择把活动与睡眠的分组对照交给 DeepSeek，默认关闭。可先预览，只包括活动类分组、样本数量及平均睡眠，不包括日明细、体重、经期或饮食。需同时开启主动建议和周回顾。小米实验读取、系统小部件与后台调度尚未在真机验收。
+
+参考资料包括[小米健康数据类型](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2329)、[Mi Fitness 数据格式](https://github.com/Jenwein/mifit)、[小米运动健康数据项目](https://github.com/Aaron-gx/mihealth-api)。公开项目的字段信息未在用户账号验证。
+
 ## 1.7.1 场馆预约
 
 预约标题保留场馆、项目和场地号，例如「学生中心 · 健身房 场地1」。只有场馆和时间时，尝试从相同订单的详情补读。仍缺少项目时，待办会提示手动补充。支付超时或已取消的预约不进入待办。
 
-升级后在「待办」点预约下的「查看官方记录」，在官方页面登录，点「我的订单」再点「登录后读取并导入」。相同订单和时段更新原卡片。项目变化后请重新核对并保存。已结束的预约不会重新显示。
+升级后在「待办」点预约下的「查看官方记录」，在官方页面登录，点「我的订单」再点「登录后读取并导入」。相同订单和时段更新原卡片。项目变化后请重新核对并保存。1.7.2 起，已经核对的有效事项可以在结束后手动勾选。
 
 本次用模拟订单验证了文字和结构化字段、同一时段的取消订单、多个时段、旧记录更新及详情读取失败。实际字段仍以学校返回为准，未使用个人账号或真机联网测试。
 
@@ -62,7 +82,7 @@
 
 ## 安装
 
-应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.7.1-cn，versionCode 115，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
+应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.7.2-cn，versionCode 116，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
 
 右上角齿轮 → 设置顶部「通知、小部件与数据」。可进入通知、日程小部件、小米、云端及「校园连接：早八／考试／预约／学习通」。品牌偏好选项不能代替数据连接。
 
@@ -153,7 +173,7 @@
 
 ## 小米睡眠自动读取
 
-在右上设置中点「小米睡眠自动同步」。这是使用个人小米账号会话的实验连接，未申请小米官方开放平台应用授权。登录前会说明权限性质，用户在小米官方网页自行确认。登录成功后，可在连接页点「立即读取」。之后打开或返回 App 时自动尝试读取，每 15 分钟最多自动检查一次。应用关闭期间没有安排后台定时读取。
+在右上设置中点「小米睡眠自动同步」。这是使用个人小米账号会话的实验连接，未申请小米官方开放平台应用授权。登录前会说明权限性质，用户在小米官方网页自行确认。登录成功后，可在连接页点「立即读取」。之后打开或返回 App 时自动尝试读取，每 15 分钟最多自动检查一次。此处的近期睡眠同步与另行开启的长期记录、晨起前检查分开。
 
 手表先将睡眠同步到小米运动健康云端，App 再读取近期约一周的睡眠。采用一天里较长的睡眠段，短时小睡不作为夜间记录导入。保留已有的动作完成情况和主观反馈。当前没有使用设备睡眠分数给用户下结论。
 

@@ -73,7 +73,7 @@ final class SupportData {
                 if(full&&lesson&&field.equals("campusEvents"))continue;
                 long start=due(e),end=ReminderPlan.parseTime(e.optString("endsAt",e.optString("busyUntil")));
                 if(start<=0||start>now+14*DAY||Math.max(start,end)<now)continue;
-                if(lesson||field.equals("campusEvents")||"android-cal".equals(e.optString("syncOrigin"))){
+                if(lesson||field.equals("campusEvents")||end>start||"android-cal".equals(e.optString("syncOrigin"))){
                     if(end<=start)end=start+30*MIN;
                     String kind=lesson?"课":"exam".equals(e.optString("kind"))?"考试":"reservation".equals(e.optString("kind"))?"预约":"日程";
                     if(kind.equals("考试")&&start>now&&start<=now+2*DAY)v.examSoon=true;

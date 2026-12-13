@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Plus, RotateCcw, Smartphone, X } from "lucide-react";
 import type {
   AppTheme,
-  NavScheme,
   ReasonPreset,
   SleepAppProfile,
   SleepAppState,
@@ -21,7 +20,6 @@ interface SettingsSheetProps {
     windDownTime?: string;
     targetBedtime?: string;
     wearableBrand?: WearableSource;
-    navScheme?: NavScheme;
     theme?: AppTheme;
     pushChannels?: {
       webPushEnabled?: boolean;
@@ -120,37 +118,15 @@ export function SettingsSheet({
 
         <section className="card-sub mt-4 space-y-2.5 p-3.5" data-testid="native-features">
           <p className="text-xs font-medium">手机功能</p>
-          <p className="faint text-[11px]">晚安小记·国内版 1.7.1-cn</p>
+          <p className="faint text-[11px]">晚安小记·国内版 1.7.2-cn</p>
           <div className="flex flex-wrap gap-2">
             {[
               ["主动建议 · DeepSeek","openSupport"],
               ["通知与提醒", "openNotifications"], ["添加日程小部件", "addAgendaWidget"],
               ["待办来源 · Canvas、日历、笔记", "openTodoSources"],
               ["校园连接：早八／考试／预约／学习通", "openCampusConnections"],
-              ["小米睡眠自动同步", "openXiaomi"], ["云端同步与换机", "openCloud"],
+              ["小米睡眠自动同步", "openXiaomi"], ["长期健康记录", "openHealthArchive"], ["云端同步与换机", "openCloud"],
             ].map(([label, method]) => <button type="button" key={method} className="btn btn-outline h-9 min-h-0 text-xs" onClick={() => openNative(label, method)}>{label}</button>)}
-          </div>
-        </section>
-
-        <section className="card-sub mt-3 space-y-2.5 p-3.5">
-          <p className="text-xs font-medium">页面切换</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onSaveSettings({ navScheme: "dots" })}
-              data-testid="choose-nav-dots"
-              className={`chip h-auto min-h-[40px] ${profile.navScheme === "dots" ? "chip-on" : ""}`}
-            >
-              底部圆点 · 左右滑动
-            </button>
-            <button
-              type="button"
-              onClick={() => onSaveSettings({ navScheme: "sidebar" })}
-              data-testid="choose-nav-sidebar"
-              className={`chip h-auto min-h-[40px] ${profile.navScheme === "sidebar" ? "chip-on" : ""}`}
-            >
-              左上角侧边栏
-            </button>
           </div>
         </section>
 

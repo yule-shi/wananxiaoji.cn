@@ -4,6 +4,6 @@ import android.content.*;
 public final class ReminderRestoreReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context,Intent intent){
         ReminderScheduler.reschedule(context);AgendaWidget.updateAll(context);
-        CampusSync.scheduleJob(context);
+        CampusSync.scheduleJob(context);HealthArchive.schedule(context);
     }
 }

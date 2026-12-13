@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, Calendar, CheckSquare, Menu, Moon, Settings, Smartphone, Sun } from "lucide-react";
+import { Bell, Moon, Settings, Smartphone, Sun } from "lucide-react";
 import type {
   AppTheme,
   ExperienceBlockerId,
   MorningEnergyLevel,
-  NavScheme,
   SleepAppNotificationsBundle,
   SleepAppState,
   WearableSource,
@@ -23,7 +22,7 @@ import { SettingsSheet } from "./SettingsSheet";
 import { SleepCalendarView } from "./SleepCalendarView";
 import { SplashCalendarGate } from "./SplashCalendarGate";
 import { TonightHomeView } from "./TonightHomeView";
-import { Sheet, useDelayedUnmount } from "./ui";
+
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -71,7 +70,6 @@ export function SleepAppShell({
     useState<SleepAppNotificationsBundle>(initialNotifications);
   const [showSplash, setShowSplash] = useState(initialShowSplash);
   const [activePage, setActivePage] = useState<0 | 1 | 2>(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [flowInitialStage, setFlowInitialStage] = useState<1 | 2 | 3 | 4>(4);
   const [importOpen, setImportOpen] = useState(false);
@@ -80,7 +78,6 @@ export function SleepAppShell({
   const [canPromptPwaInstall, setCanPromptPwaInstall] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const touchStartX = useRef<number | null>(null);
   useEffect(() => {
     const open = () => {
       const page = (window as any).WananNative?.takeOpenPage?.();
@@ -187,11 +184,10 @@ export function SleepAppShell({
       else if (flowOpen) setFlowOpen(false);
       else if (importOpen) setImportOpen(false);
       else if (settingsOpen) setSettingsOpen(false);
-      else if (sidebarOpen) setSidebarOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [androidInstallOpen, flowOpen, importOpen, settingsOpen, sidebarOpen]);
+  }, [androidInstallOpen, flowOpen, importOpen, settingsOpen]);
 
   const applyServerPayload = (data: {
     state?: SleepAppState;
@@ -246,6 +242,12 @@ export function SleepAppShell({
     return () => { window.clearInterval(timer); window.removeEventListener("wanan-records-changed", refresh); document.removeEventListener("visibilitychange", checkDay); };
   }, []);
 
+  const saveOwnPlan = async (reason: string, action: string) => {
+    const data = await postJson("/api/sleep-app/plan", {mode:"custom_plan", reason, customActionLabel:action});
+    if (!data.ok) throw new Error(data.error || "请再试一次");
+    applyServerPayload(data);
+  };
+
   const handleSelectTonightPlan = async (reasonId: string, actionId: string) => {
     const data = await postJson("/api/sleep-app/plan", {
       mode: "select",
@@ -284,6 +286,7 @@ export function SleepAppShell({
       ...payload,
     });
     if (data.ok) applyServerPayload(data);
+    else flashError(data.error || "保存失败，请再试一次");
     return {
       ok: Boolean(data.ok),
       message: typeof data.message === "string" ? data.message : undefined,
@@ -296,6 +299,7 @@ export function SleepAppShell({
       target,
     });
     if (data.ok) applyServerPayload(data);
+    else flashError(data.error || "保存失败，请再试一次");
     return {
       ok: Boolean(data.ok),
       message: typeof data.message === "string" ? data.message : undefined,
@@ -346,6 +350,7 @@ export function SleepAppShell({
     id?: string;
     title?: string;
     dueAt?: string;
+    busyUntil?: string;
     courseOrGroup?: string;
   }) => {
     const native = (window as any).WananNative;
@@ -396,7 +401,6 @@ export function SleepAppShell({
     windDownTime?: string;
     targetBedtime?: string;
     wearableBrand?: WearableSource;
-    navScheme?: NavScheme;
     theme?: AppTheme;
     ddlDeleteOnComplete?: boolean;
     pushChannels?: {
@@ -439,25 +443,6 @@ export function SleepAppShell({
     };
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (state.profile.navScheme !== "dots") return;
-    touchStartX.current = e.touches[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (state.profile.navScheme !== "dots" || touchStartX.current === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-    const dx = endX - touchStartX.current;
-    touchStartX.current = null;
-    if (dx < -48 && activePage < 2) {
-      setActivePage((p) => (p + 1) as 0 | 1 | 2);
-    } else if (dx > 48 && activePage > 0) {
-      setActivePage((p) => (p - 1) as 0 | 1 | 2);
-    }
-  };
-
-  const sidebarRendered = useDelayedUnmount(sidebarOpen);
-
   if (showSplash) {
     return (
       <div data-theme={isNight ? "night" : "warm"} className="min-h-[100dvh] w-full bg-[var(--bg-page)]">
@@ -479,8 +464,6 @@ export function SleepAppShell({
       className="min-h-[100dvh] w-full bg-[var(--bg-page)]"
     >
       <div
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
         className="relative mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-x-clip bg-[var(--bg-column)] text-[var(--text-1)]"
       >
         <header
@@ -571,6 +554,7 @@ export function SleepAppShell({
               latestWakeEvent={state.latestWakeEvent}
               ddlNudge={notifications.ddlNudge}
               earlyClass={tomorrowEarlyClass(state)}
+              onSaveOwnPlan={saveOwnPlan}
               onSelectTonightPlan={handleSelectTonightPlan}
               onSetCapsule={handleSetCapsule}
               onUnsealCapsule={handleUnsealCapsule}
@@ -622,7 +606,6 @@ export function SleepAppShell({
           )}
         </main>
 
-        {state.profile.navScheme === "dots" && (
           <nav
             aria-label="页面导航"
             data-testid="nav-scheme-dots"
@@ -660,85 +643,6 @@ export function SleepAppShell({
               );
             })}
           </nav>
-        )}
-
-        {state.profile.navScheme === "sidebar" && (
-          <div
-            className={`sheet-overlay fixed inset-0 z-40 flex bg-black/40 ${sidebarOpen ? "is-open" : ""}`}
-            data-testid="nav-scheme-sidebar-drawer"
-          >
-            {sidebarRendered && (
-              <>
-                <aside
-                  className="drawer-panel flex h-full w-64 flex-col justify-between border-r p-4"
-                  style={{
-                    borderColor: "var(--border)",
-                    background: "var(--bg-column)",
-                    boxShadow: "var(--shadow-float)",
-                  }}
-                >
-                  <div>
-                    <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border)" }}>
-                      <span className="text-sm font-semibold">晚安小记</span>
-                      <button
-                        type="button"
-                        onClick={() => setSidebarOpen(false)}
-                        aria-label="关闭侧边栏"
-                        className="p-1 opacity-70"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
-                          <path d="M18 6 6 18" />
-                          <path d="m6 6 12 12" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    <div className="mt-3 space-y-1">
-                      {[
-                        { idx: 0 as const, title: PAGE_LABELS[0], icon: Moon },
-                        { idx: 1 as const, title: PAGE_LABELS[1], icon: Calendar },
-                        { idx: 2 as const, title: PAGE_LABELS[2], icon: CheckSquare },
-                      ].map((item) => {
-                        const Icon = item.icon;
-                        const active = activePage === item.idx;
-                        return (
-                          <button
-                            key={item.idx}
-                            type="button"
-                            onClick={() => {
-                              setActivePage(item.idx);
-                              setSidebarOpen(false);
-                            }}
-                            data-testid={`sidebar-nav-${item.idx}`}
-                            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ${
-                              active ? "btn-tonal font-medium" : "muted hover:bg-[var(--bg-subtle)]"
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" />
-                            <span>{item.title}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await handleSaveSettings({ navScheme: "dots" });
-                      setSidebarOpen(false);
-                    }}
-                    data-testid="sidebar-switch-to-dots-btn"
-                    className="btn btn-outline w-full text-xs"
-                  >
-                    改用底部圆点导航
-                  </button>
-                </aside>
-                <div className="flex-1" onClick={() => setSidebarOpen(false)} />
-              </>
-            )}
-          </div>
-        )}
 
         {/* Drawers & Modals（挂载常驻，由 open 驱动进出场动画） */}
         <NotificationFlowDrawer

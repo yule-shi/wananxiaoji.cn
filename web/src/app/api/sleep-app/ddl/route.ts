@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
     title?: string;
     courseOrGroup?: string;
     dueAt?: string;
+    busyUntil?: string;
     source?: DdlSource;
   };
 
@@ -34,7 +35,9 @@ export async function POST(request: NextRequest) {
             body.dueAt && Number.isFinite(Date.parse(body.dueAt))
               ? new Date(body.dueAt).toISOString()
               : new Date(now.getTime() + 24 * 3600 * 1000).toISOString();
+          if(body.busyUntil && !(Date.parse(body.busyUntil)>Date.parse(dueAt)))throw new Error("结束时间需要晚于开始时间");
           const newItem: AppDdlItem = {
+            ...(body.busyUntil ? {busyUntil:new Date(body.busyUntil).toISOString()} : {}),
             id: `ddl_${randomUUID().slice(0, 8)}`,
             title: title.slice(0, 140),
             courseOrGroup: (body.courseOrGroup || "手动添加").trim().slice(0, 48),

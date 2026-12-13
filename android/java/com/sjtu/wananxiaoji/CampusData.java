@@ -280,7 +280,8 @@ final class CampusData {
             if(old!=null)for(int i=0;i<old.length();i++){
                 JSONObject e=old.getJSONObject(i);if(ids.contains(e.optString("id")))continue;
                 boolean same=batch.source.equals(e.optString("origin"))&&(!batch.source.equals("courses")&&!batch.source.equals("exams")||batch.termKey.equals(e.optString("termKey")));
-                if(!same||batch.partial||batch.events.length()==0&&!batch.source.equals("courses"))next.put(e);
+                boolean retained=("venues".equals(batch.source)||"exams".equals(batch.source))&&"active".equals(e.optString("status"))&&!ImportReview.pending(e)&&ReminderPlan.parseTime(e.optString("endsAt"))<now;
+                if(retained||!same||batch.partial||batch.events.length()==0&&!batch.source.equals("courses"))next.put(e);
             }
             root.put("campusEvents",next);
         }else{

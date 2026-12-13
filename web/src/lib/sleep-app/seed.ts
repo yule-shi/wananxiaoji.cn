@@ -319,7 +319,7 @@ export function createFreshSleepAppState(
       targetBedtime: baseProfile?.targetBedtime || "23:30",
       wakeTimeTarget: baseProfile?.wakeTimeTarget || "07:30",
       wearableBrand: baseProfile?.wearableBrand || "xiaomi_band",
-      navScheme: baseProfile?.navScheme || "dots",
+      navScheme: "dots",
       theme: baseProfile?.theme || "warm",
       ddlDeleteOnComplete: baseProfile?.ddlDeleteOnComplete ?? false,
       isDemoData: false,

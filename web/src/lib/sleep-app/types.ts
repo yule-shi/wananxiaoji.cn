@@ -58,7 +58,7 @@ export type WearableSource =
 
 export type DdlSource = "canvas" | "apple" | "xiaomi" | "huawei" | "manual" | "chaoxing" | "sjtu";
 
-export type NavScheme = "dots" | "sidebar";
+export type NavScheme = "dots";
 
 export type AppTheme = "warm" | "night";
 
@@ -108,6 +108,7 @@ export interface AppDdlItem extends ImportedReview {
   uid?: string;
   title: string;
   courseOrGroup: string;
+  busyUntil?:string;
   dueAt: string; // ISO-8601
   scheduledAt?:string;scheduledForDate?:string;
   syncOrigin?:string;

@@ -38,11 +38,11 @@ final class XiaomiConnection {
             new AlertDialog.Builder(activity).setTitle("小米睡眠自动同步").setMessage(details)
                     .setPositiveButton("立即读取",(dialog,which)->{sync(true);showProgress();})
                     .setNeutralButton("断开连接",(dialog,which)->{
-                        cancelLogin();secure.remove("xiaomi");message="已断开小米连接。原有睡眠记录已保留。";show();
+                        cancelLogin();HealthArchive.stop(activity);secure.remove("xiaomi");message="已断开小米连接。原有睡眠记录已保留。";show();
                     }).setNegativeButton("关闭",null).show();
         }else{
             new AlertDialog.Builder(activity).setTitle("实验连接小米云")
-                    .setMessage("通过小米官方页面确认本人登录，App 只发起睡眠读取请求。这是非官方客户端协议，可能受小米版本和账号验证影响。\n\n用于续期的登录凭据属于小米账号级登录态，会加密保存在这台手机，不随睡眠记录上传云端。\n\n"+message)
+                    .setMessage("通过小米官方页面确认本人登录，默认只读取睡眠。其他项目需在「长期健康记录」中另行开启。这是非官方客户端协议，可能受小米版本和账号验证影响。\n\n用于续期的登录凭据属于小米账号级登录态，会加密保存在这台手机，不随睡眠记录上传云端。\n\n"+message)
                     .setPositiveButton(loggingIn?"重新开始登录":"我了解，继续",(dialog,which)->startLogin())
                     .setNegativeButton("关闭",null).show();
         }
@@ -108,6 +108,7 @@ final class XiaomiConnection {
         if(!explicit&&System.currentTimeMillis()-lastAttempt<15*60_000)return;
         if(!syncing.compareAndSet(false,true))return;
         final int generation=loginGeneration;
+        HealthArchive.start(activity,explicit);
         lastAttempt=System.currentTimeMillis();message="正在读取小米云睡眠…";
         executor.execute(()->{
             try{

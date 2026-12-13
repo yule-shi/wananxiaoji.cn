@@ -101,15 +101,17 @@ final class ReminderPlan {
             for(int i=0;i<items.length();i++){
                 JSONObject item=items.optJSONObject(i);
                 if(item==null||EarlyClasses.course(item)||ImportReview.pending(item)||item.optBoolean("completed",false)||item.optBoolean("sourceMissing",false)||item.optBoolean("hidden",false)||parseTime(item.optString("dueAt"))<=0)continue;
-                (parseTime(item.optString("dueAt"))>=now?future:previous).add(item);
+                long start=parseTime(item.optString("dueAt")),end=parseTime(item.optString("busyUntil"));
+                item.put("ongoing",start<now&&end>=now);
+                (Math.max(start,end)>=now?future:previous).add(item);
             }
             JSONArray events=new JSONObject(records).optJSONArray("campusEvents");
             if(events!=null)for(int i=0;i<events.length();i++){
                 JSONObject e=events.optJSONObject(i);if(e==null||EarlyClasses.course(e)||ImportReview.pending(e)||!e.optBoolean("timeConfirmed")||e.optBoolean("hidden")||e.optBoolean("completed")||!"active".equals(e.optString("status")))continue;
-                long start=parseTime(e.optString("startsAt")),end=parseTime(e.optString("endsAt"));if(start<=0||end<now)continue;
+                long start=parseTime(e.optString("startsAt")),end=parseTime(e.optString("endsAt"));if(start<=0||end<=start)continue;
                 String label=e.optString("kind").equals("class")?"课程":e.optString("kind").equals("exam")?"考试":"预约";
                 JSONObject item=new JSONObject(e.toString()).put("dueAt",e.optString("startsAt")).put("campusEvent",true).put("ongoing",start<now&&end>=now).put("title",label+" · "+e.optString("title"));
-                future.add(item);
+                (end>=now?future:previous).add(item);
             }
         }catch(Exception ignored){}
         Comparator<JSONObject> byTime=Comparator.comparingLong(e->parseTime(e.optString("dueAt")));

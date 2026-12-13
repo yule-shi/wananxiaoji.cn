@@ -16,7 +16,7 @@ interface DdlTodoViewProps {
   ddlItems: AppDdlItem[];
   deleteOnComplete: boolean;
   onToggleDeleteOnComplete: (nextVal: boolean) => Promise<void>;
-  onAddDdl: (payload: { title: string; dueAt: string; courseOrGroup: string }) => Promise<void>;
+  onAddDdl: (payload: { title: string; dueAt: string; busyUntil?: string; courseOrGroup: string }) => Promise<void>;
   onToggleDdl: (id: string) => Promise<void>;
   onDeleteDdl: (id: string) => Promise<void>;
   onClearCompleted: () => Promise<void>;
@@ -60,7 +60,9 @@ export function DdlTodoView({
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => { const timer = window.setInterval(() => setClock(new Date()), 60_000); return () => clearInterval(timer); }, []);
 
-  const visibleItems = ddlItems.filter(i => !i.campusItem || needsReview(i) || i.completed || !i.endsAt || Date.parse(i.endsAt) >= clock.getTime());
+  const visibleItems = ddlItems;
+  const [endTime,setEndTime] = useState("");
+  const until = endTime ? new Date(Date.parse(dueDate+"T"+endTime+":00+08:00")+(endTime<dueTime?86400000:0)) : null;
   const [showIncomplete, setShowIncomplete] = useState(false);
   const incomplete = visibleItems.filter(i => i.kind === "reservation" && !i.completed && needsReview(i)
     && (!i.title?.trim() || !i.startsAt || !i.endsAt));
@@ -77,9 +79,10 @@ export function DdlTodoView({
       await onAddDdl({
         title,
         dueAt: new Date(`${dueDate}T${dueTime}:00+08:00`).toISOString(),
+        ...(until ? {busyUntil:until.toISOString()} : {}),
         courseOrGroup: "随手记",
       });
-      setNewTitle("");
+      setNewTitle("");setEndTime("");
     } finally {
       setBusy(false);
     }
@@ -141,7 +144,7 @@ export function DdlTodoView({
           />
           <button
             type="submit"
-            disabled={busy || !newTitle.trim()}
+            disabled={busy || !newTitle.trim() || endTime===dueTime}
             data-testid="quick-add-ddl-submit"
             className="btn btn-primary h-9 min-h-0 gap-1 text-xs disabled:opacity-40"
           >
@@ -151,7 +154,7 @@ export function DdlTodoView({
         </div>
 
         <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-          <span className="muted">截止</span>
+          <span className="muted">{until?"开始":"截止"}</span>
           {[
             { offset: 0 as const, text: "今天" },
             { offset: 1 as const, text: "明天" },
@@ -175,10 +178,16 @@ export function DdlTodoView({
           <label className="muted min-w-0 flex-1 text-xs">日期
             <input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} data-testid="quick-add-ddl-date" className="field mt-1 block" />
           </label>
-          <label className="muted min-w-0 flex-1 text-xs">时间
+          <label className="muted min-w-0 flex-1 text-xs">{until?"开始时间":"时间"}
             <input type="time" required value={dueTime} onChange={e => setDueTime(e.target.value)} data-testid="quick-add-ddl-time" className="field mt-1 block" />
           </label>
         </div>
+        <div className="mt-2 flex items-center gap-2 text-xs">
+          {!endTime ? <button className="btn btn-outline min-h-0 h-9 px-3" type="button" data-testid="add-range" onClick={()=>setEndTime(String((Number(dueTime.slice(0,2))+1)%24).padStart(2,"0")+dueTime.slice(2))}>＋ 结束时间</button> :
+            <><label className="flex items-center gap-2">{endTime<dueTime?"次日结束":"结束时间"}<input type="time" required className="field w-auto" data-testid="end-time" value={endTime} onChange={e=>setEndTime(e.target.value)}/></label>
+            <button type="button" className="muted underline" onClick={()=>setEndTime("")}>移除</button></>}
+        </div>
+        {endTime && endTime===dueTime && <p className="text-xs">起止时间不能相同</p>}
       </form>
 
       {incomplete.length > 0 && (
@@ -249,7 +258,9 @@ export function DdlTodoView({
                     </p>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <span className="muted">{imported(item) ? importedTime(item) : formatDueRelativeLabel(item.dueAt)}</span>
+                      <span className="muted">{imported(item) ? importedTime(item) : item.busyUntil ?
+                        localClock(item.dueAt).replace("T"," ")+" — "+(localClock(item.busyUntil).slice(0,10)===localClock(item.dueAt).slice(0,10)?"":"次日 ")+localClock(item.busyUntil).slice(11)
+                        : formatDueRelativeLabel(item.dueAt)}</span>
                       {item.location && <span className="muted">{item.location}</span>}
                       <span className="badge">{item.kind === "exam" ? "学在交大" : item.kind === "reservation" ? "交大场馆" : item.syncOrigin==='android-cal'?'系统日历':item.syncOrigin==='shared-note'?'笔记待办':SOURCE_LABELS[item.source]}</span>
                       {!item.completed && needsReview(item) && <span className="badge badge-amber">待核对</span>}

@@ -37,6 +37,7 @@ interface TonightHomeViewProps {
   latestWakeEvent: WakeEventSummary;
   ddlNudge: DdlNudgeNotification;
   earlyClass?: CampusEvent;
+  onSaveOwnPlan: (reason:string,action:string)=>Promise<void>;
   onSelectTonightPlan: (reasonId: string, actionId: string) => Promise<void>;
   onSetCapsule: (payload: {
     capsuleId?: string;
@@ -74,6 +75,7 @@ export function TonightHomeView({
   latestWakeEvent,
   ddlNudge,
   earlyClass,
+  onSaveOwnPlan,
   onSelectTonightPlan,
   onSetCapsule,
   onUnsealCapsule,
@@ -84,6 +86,9 @@ export function TonightHomeView({
   onStartFresh,
 }: TonightHomeViewProps) {
   const tip=useSupport();
+  const [reasonText,setReasonText] = useState("");
+  const [methodText,setMethodText] = useState("");
+  const [planError,setPlanError] = useState("");
   const [editingPlan, setEditingPlan] = useState(false);
   const [draftReasonId, setDraftReasonId] = useState(tonightPlan.reasonId);
   const [saving, setSaving] = useState(false);
@@ -221,13 +226,16 @@ export function TonightHomeView({
             type="button"
             onClick={() => {
               setDraftReasonId(tonightPlan.reasonId);
+              setReasonText(currentPreset?.label || "");
+              setMethodText(tonightPlan.actionLabel);
+              setPlanError("");
               setEditingPlan((v) => !v);
             }}
             data-testid="toggle-edit-plan-btn"
-            className="btn btn-ghost h-8 min-h-0 shrink-0 gap-1 rounded-full px-2 text-xs font-medium"
+            className="btn btn-tonal min-h-[40px] gap-1 px-3 text-sm font-medium"
             style={{ color: "var(--green-text)" }}
           >
-            <span>{editingPlan ? "收起" : "改一下"}</span>
+            <span>{editingPlan ? "收起" : "编辑阻碍和方法"}</span>
             <ChevronDown
               className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
                 editingPlan ? "rotate-180" : ""
@@ -253,7 +261,7 @@ export function TonightHomeView({
         )}
 
         <div className="mt-3.5 min-w-0 space-y-1.5">
-          <p className="muted text-xs">今晚最可能的情况 · {currentPreset?.label}</p>
+          <p className="muted text-sm break-words">今晚的阻碍 · {currentPreset?.label}</p>
           <h2 className="text-lg font-semibold leading-snug break-words">
             {tonightPlan.actionLabel}
           </h2>
@@ -286,7 +294,24 @@ export function TonightHomeView({
             className="card-sub anim-rise mt-4 space-y-3 p-3"
           >
             <div>
-              <p className="muted mb-2 text-xs font-medium">今晚最像哪种情况？</p>
+              <form className="space-y-3" onSubmit={async e=>{
+                e.preventDefault();setSaving(true);setPlanError("");
+                try{await onSaveOwnPlan(reasonText,methodText);setEditingPlan(false);}
+                catch(error){setPlanError(error instanceof Error?error.message:"保存失败，请重试");}
+                finally{setSaving(false);}
+              }}>
+                <label className="block text-sm">今晚可能遇到的阻碍
+                  <textarea rows={2} maxLength={48} required className="field mt-1 block w-full resize-none" value={reasonText}
+                    data-testid="own-reason" onChange={e=>setReasonText(e.target.value)} placeholder="比如，回宿舍还想刷一会儿手机"/>
+                </label>
+                <label className="block text-sm">我打算这样做
+                  <textarea rows={2} maxLength={80} required className="field mt-1 block w-full resize-none" value={methodText}
+                    data-testid="own-method" onChange={e=>setMethodText(e.target.value)} placeholder="比如，先把手机放在书桌上充电"/>
+                </label>
+                {planError && <p role="alert" className="text-xs">{planError}</p>}
+                <button className="btn btn-primary w-full" disabled={saving||!reasonText.trim()||!methodText.trim()} data-testid="save-own-plan">保存今晚的安排</button>
+              </form>
+              <p className="muted mt-4 mb-2 text-xs font-medium">也可以从常用阻碍里选</p>
               <div className="flex flex-wrap gap-1.5">
                 {reasonPresets.map((preset) => {
                   const active = preset.id === draftReasonId;
@@ -294,7 +319,7 @@ export function TonightHomeView({
                     <button
                       key={preset.id}
                       type="button"
-                      onClick={() => setDraftReasonId(preset.id)}
+                      onClick={() => {setDraftReasonId(preset.id);setReasonText(preset.label);setMethodText(preset.actions[0]?.label || "");}}
                       className={`chip ${active ? "chip-on" : ""}`}
                     >
                       {preset.shortLabel}
@@ -331,25 +356,19 @@ export function TonightHomeView({
           </div>
         )}
 
-        {/* 明早盼头 */}
+        {/* 明天的小礼物 */}
         <div className="card-sub mt-4 min-w-0 p-3">
-          <div className="flex items-start justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-sm font-medium">
               <Gift className="h-3.5 w-3.5 shrink-0 opacity-80" />
-              <span>留个明早的盼头</span>
+              <span>给明天留个小礼物</span>
             </p>
-            {tonightCapsule && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSwitchingCapsule((v) => !v);
-                  setShowCustomCapsule(false);
-                }}
-                className="faint shrink-0 text-xs underline underline-offset-2"
-              >
-                {switchingCapsule ? "取消" : "换一个"}
-              </button>
-            )}
+            <button type="button" data-testid="edit-gift" className="btn btn-tonal min-h-[40px] shrink-0 px-3 text-sm"
+              onClick={()=>{
+                setCustomCapsuleText(tonightCapsule?.label || "");
+                setSwitchingCapsule(!showCustomCapsule);
+                setShowCustomCapsule(!showCustomCapsule);
+              }}>{showCustomCapsule?"取消":tonightCapsule?"编辑礼物":"自己写"}</button>
           </div>
 
           {showSavedCapsule && tonightCapsule ? (
@@ -359,8 +378,8 @@ export function TonightHomeView({
               style={{ background: "var(--green-soft)", color: "var(--green-text)" }}
             >
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-medium">{tonightCapsule.shortTag}</p>
-                <p className="break-words leading-snug opacity-85">{tonightCapsule.label}</p>
+                
+                <p className="break-words text-sm leading-snug">{tonightCapsule.label}</p>
               </div>
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             </div>
@@ -389,36 +408,28 @@ export function TonightHomeView({
                 <div className="anim-rise flex items-center gap-1.5">
                   <input
                     type="text"
-                    maxLength={40}
+                    maxLength={60} data-testid="gift-text"
                     value={customCapsuleText}
                     onChange={(e) => setCustomCapsuleText(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                         e.preventDefault();
                         void handleSaveCustomCapsule();
                       }
                     }}
-                    placeholder="明早想做的一件小事"
+                    placeholder="比如，明早听一首喜欢的歌"
                     className="field flex-1"
                   />
                   <button
                     type="button"
                     disabled={capsuleBusy || !customCapsuleText.trim()}
-                    onClick={handleSaveCustomCapsule}
+                    onClick={handleSaveCustomCapsule} data-testid="gift-save"
                     className="btn btn-primary shrink-0 disabled:opacity-45"
                   >
                     存好
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowCustomCapsule(true)}
-                  className="faint text-xs underline underline-offset-2"
-                >
-                  自己写一个
-                </button>
-              )}
+              ) : null}
             </div>
           )}
         </div>
@@ -510,7 +521,7 @@ export function TonightHomeView({
               <div className="space-y-2">
                 <p className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium break-words">
                   <Gift className="h-3.5 w-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">昨晚存的盼头：{pendingMorningCapsule.shortTag}</span>
+                  <span className="min-w-0 break-words">昨晚留的小礼物 · {pendingMorningCapsule.shortTag}</span>
                 </p>
                 <button
                   type="button"

@@ -15,7 +15,7 @@ export const VALID_WEARABLE_SOURCES = new Set<WearableSource>([
   "phone_wakeup",
 ]);
 
-export const VALID_NAV_SCHEMES = new Set<NavScheme>(["dots", "sidebar"]);
+export const VALID_NAV_SCHEMES = new Set<NavScheme>(["dots"]);
 
 export const VALID_APP_THEMES = new Set<AppTheme>(["warm", "night"]);
 

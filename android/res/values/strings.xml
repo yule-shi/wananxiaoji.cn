@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">晚安小记·国内版</string>
     <string name="widget_name">晚安小记·日程</string>
-    <string name="widget_description">未完成日程与截止时间</string>
+    <string name="widget_description">添加日程、勾选完成和查看未完成事项</string>
 </resources>

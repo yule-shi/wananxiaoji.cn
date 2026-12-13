@@ -145,7 +145,12 @@ function load(): SleepAppState {
     const raw = native()?.loadState?.() || localStorage.getItem(localKey);
     lastRaw=raw||"";
     const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed?.profile && Array.isArray(parsed.calendarDays) && Array.isArray(parsed.ddlItems) && Array.isArray(parsed.reasonPresets) && parsed.tonightPlan && parsed.latestWakeEvent) return parsed;
+    if(parsed?.widgetDraft && Array.isArray(parsed.ddlItems) && !parsed.profile){
+      const fresh=createFreshSleepAppState(DEFAULT_USER_ID,new Date(),createInitialSleepAppState(DEFAULT_USER_ID));
+      fresh.ddlItems=parsed.ddlItems;
+      persist(fresh);return fresh;
+    }
+    if (parsed?.profile && Array.isArray(parsed.calendarDays) && Array.isArray(parsed.ddlItems) && Array.isArray(parsed.reasonPresets) && parsed.tonightPlan && parsed.latestWakeEvent) return {...parsed,profile:{...parsed.profile,navScheme:"dots"}};
   } catch { /* Keep initial content available when a stored draft cannot be parsed. */ }
   return createFreshSleepAppState(DEFAULT_USER_ID,new Date(),createInitialSleepAppState(DEFAULT_USER_ID));
 }
