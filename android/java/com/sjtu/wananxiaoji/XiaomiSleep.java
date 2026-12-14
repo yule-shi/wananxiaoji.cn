@@ -54,8 +54,9 @@ final class XiaomiSleep {
         for(Map.Entry<String,JSONObject> item:incoming.entrySet()){
             JSONObject previous=days.get(item.getKey()),night=item.getValue();
             JSONObject next=previous==null?new JSONObject():new JSONObject(previous.toString());
-            next.put("date",item.getKey()).put("bedtime",night.getString("bedtime")).put("wakeTime",night.getString("wakeTime"))
-                    .put("wearableSource","xiaomi_band").put("isEarlySleep",nightMinutes(night.getString("bedtime"))<=nightMinutes(profile.optString("targetBedtime","23:30")))
+            if(!next.optBoolean("manualClock"))next.put("bedtime",night.getString("bedtime")).put("wakeTime",night.getString("wakeTime"));
+            next.put("date",item.getKey())
+                    .put("wearableSource","xiaomi_band").put("isEarlySleep",!next.optString("bedtime").isEmpty() && nightMinutes(next.getString("bedtime"))<=nightMinutes(next.optString("target",profile.optString("targetBedtime","23:30"))))
                     .put("xiaomiSleepMinutes",night.getInt("minutes")).put("xiaomiStart",night.getLong("start")).put("xiaomiEnd",night.getLong("end"));
             for(String k:new String[]{"xiaomiDeepMinutes","xiaomiAwakeCount"})next.put(k,night.opt(k));
             JSONObject feels=state.optJSONObject("morningFeels");

@@ -16,6 +16,10 @@ public class ReminderPlanCheck {
         check(ReminderPlan.build(root.toString(),new JSONObject(),now,sh,0).isEmpty(),"Opt-in reminders");
         JSONObject options=new JSONObject().put("sleepEnabled",true).put("bedtimeEnabled",true).put("ddlEnabled",true).put("atDue",true).put("beforeDue",true).put("leadMinutes",15);
         List<ReminderPlan.Entry> entries=ReminderPlan.build(root.toString(),options,now,sh,0);
+        root.put("nightPending",new JSONObject().put("at",now));
+        List<ReminderPlan.Entry> resting=ReminderPlan.build(root.toString(),options,now,sh,0);
+        check(resting.stream().noneMatch(e->e.at<now+12*3600000L&&e.page.equals("tonight"))&&resting.stream().anyMatch(e->e.page.equals("ddl")),"Rest does not duplicate sleep prompts or silence tasks");
+        root.remove("nightPending");
         check(entries.stream().noneMatch(e->e.key.contains(":past:")||e.key.contains(":done:")),"No past/completed alarms");
         ReminderPlan.Entry before=entries.stream().filter(e->e.key.startsWith("ddl:next:before:")).findFirst().orElseThrow();
         check(before.at==Instant.parse("2026-12-08T13:45:00Z").toEpochMilli(),"Advance reminder in absolute time");

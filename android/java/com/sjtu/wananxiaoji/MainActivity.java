@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
 
     private static final String ALLOWED_HOST = "appassets.androidplatform.net";
     private static final String ENTRY_URL = "https://appassets.androidplatform.net/sleep?client=android-apk";
-    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.7.2-cn";
+    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.8.0-cn";
     private static final String OFFLINE_BASE_URL = "https://offline.wananxiaoji.local/";
     private static final String OFFLINE_SCHEME = "wanan-offline";
     private static final String STATE_LAST_URL = "last_target_url";
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
 
         setContentView(rootLayout);
         if(savedInstanceState==null)rootLayout.post(()->new TodoConnections(this).shared(getIntent()));
-        configureSystemBars();
+        configureSystemBars(false);
         configureWebView();
         campusReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){recordsChanged();if(cloud!=null)cloud.queue();}};
         if(Build.VERSION.SDK_INT>=33)registerReceiver(campusReceiver,new IntentFilter(CampusSync.ACTION),Context.RECEIVER_NOT_EXPORTED);
@@ -159,22 +159,23 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void configureSystemBars() {
+    private void configureSystemBars(boolean dark) {
         Window window = getWindow();
         if (window == null) {
             return;
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-        window.setStatusBarColor(WARM_BG_COLOR);
-        window.setNavigationBarColor(WARM_BG_COLOR);
+        int bg=dark?0xFF15161B:WARM_BG_COLOR;
+        window.setStatusBarColor(bg);
+        window.setNavigationBarColor(bg);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = window.getInsetsController();
             if (controller != null) {
                 int lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                         | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(lightBars, lightBars);
+                controller.setSystemBarsAppearance(dark?0:lightBars, lightBars);
             }
         } else {
             View decor = window.getDecorView();
@@ -182,6 +183,7 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             }
+            if(dark)flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             decor.setSystemUiVisibility(flags);
         }
     }
@@ -540,11 +542,12 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView != null && !showingOfflinePage && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if(webView!=null&&!showingOfflinePage){
+            webView.evaluateJavascript("window.QuietBack ? window.QuietBack() : false",v->{
+                if(!"true".equals(v)&&!isFinishing())moveTaskToBack(true);
+            });return;
         }
+        super.onBackPressed();
     }
 
     @Override
@@ -618,6 +621,38 @@ public class MainActivity extends Activity {
                 return saved;
             } catch(Exception error){return false;}
         }
+        @JavascriptInterface public void nightBars(boolean dark){runOnUiThread(()->configureSystemBars(dark));}
+        @JavascriptInterface public void checkVersion(){
+            runOnUiThread(()->Toast.makeText(MainActivity.this,"正在检查版本",Toast.LENGTH_SHORT).show());
+            network.execute(()->{
+                java.net.HttpURLConnection h=null;
+                String message="未能连接 GitHub，可稍后重试";
+                try{
+                    h=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/yule-shi/wananxiaoji.cn/main/VERIFICATION.json").openConnection();
+                    h.setInstanceFollowRedirects(false);h.setConnectTimeout(5000);h.setReadTimeout(6000);h.setUseCaches(false);
+                    if(h.getResponseCode()==200){
+                        java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+                        try(java.io.InputStream in=h.getInputStream()){
+                            byte[] bytes=new byte[2048];int n;
+                            while((n=in.read(bytes))!=-1){if(data.size()+n>65536)throw new java.io.IOException();data.write(bytes,0,n);}
+                        }
+                        JSONObject obj=new JSONObject(data.toString("UTF-8"));
+                        if(getPackageName().equals(obj.getString("applicationId"))&&obj.getString("version").matches("[0-9.]{3,20}-cn"))
+                            message=obj.getInt("versionCode")>117?"发现新版本 "+obj.getString("version"):"已经是最新版本";
+                    }
+                }catch(Exception ignored){}finally{if(h!=null)h.disconnect();}
+                final String msg=message;
+                runOnUiThread(()->{
+                    if(isFinishing()||isDestroyed())return;
+                    new android.app.AlertDialog.Builder(MainActivity.this).setTitle("版本 1.8.0").setMessage(msg)
+                    .setPositiveButton("查看下载页",(dialog,button)->openExternalUri(Uri.parse("https://github.com/yule-shi/wananxiaoji.cn#readme")))
+                    .setNegativeButton("关闭",null).show();
+                });
+            });
+        }
+        @JavascriptInterface public boolean usageGranted(){return NightUsage.granted(MainActivity.this);}
+        @JavascriptInterface public void usageSettings(){runOnUiThread(()->NightUsage.settings(MainActivity.this));}
+        @JavascriptInterface public int winddownResult(long start,long end){return NightUsage.check(MainActivity.this,state.getString("records",""),start,end);}
         @JavascriptInterface public void openHealthArchive(){runOnUiThread(()->HealthArchive.show(MainActivity.this));}
         @JavascriptInterface public void openXiaomi() { runOnUiThread(xiaomi::show); }
         @JavascriptInterface public String cloudSummary() { return cloud.summary(); }
@@ -640,7 +675,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openTodoSources() {runOnUiThread(()->new TodoConnections(MainActivity.this).show());}
         @JavascriptInterface public void addAgendaWidget() { runOnUiThread(features::pinWidget); }
-        @JavascriptInterface public String appVersion() { return "1.7.2-cn"; }
+        @JavascriptInterface public String appVersion() { return "1.8.0-cn"; }
         @JavascriptInterface public boolean examWeekReminderEnabled() { return ReminderScheduler.options(MainActivity.this).optBoolean("examWeekEnabled",true); }
         @JavascriptInterface public void openCampusConnections() { runOnUiThread(()->{pendingOpenPage="campus";new CampusConnections(MainActivity.this).show();}); }
         @JavascriptInterface public void openCampusSource(String source) { runOnUiThread(()->{if(CampusSync.valid(source)){pendingOpenPage="campus";new CampusConnections(MainActivity.this).login(source);}}); }

@@ -1,8 +1,8 @@
-# 晚安小记 · 国内版 1.7.2
+# 晚安小记 · 国内版 1.8.0
 
 ## 下载
 
-**最新版 1.7.2-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2-source.zip) · [SHA-256](downloads/1.7.2/SHA256SUMS.txt)
+**最新版 1.8.0-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0-source.zip) · [SHA-256](downloads/1.8.0/SHA256SUMS.txt)
 
 已安装同签名国内版的用户可直接覆盖安装。DeepSeek 主动建议默认关闭，开启后使用自己的 API Key，按个人账户计费。
 
@@ -11,6 +11,7 @@
 
 | 版本 | 主要更新 | 下载与校验 |
 | --- | --- | --- |
+| 1.7.2 | 桌面日程、小礼物、长期记录 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2-source.zip) · [SHA-256](downloads/1.7.2/SHA256SUMS.txt) |
 | 1.7.1 | 场馆项目与场地号 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1-source.zip) · [SHA-256](downloads/1.7.1/SHA256SUMS.txt) |
 | 1.7.0 | 主动建议与任务排程 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0-source.zip) · [SHA-256](downloads/1.7.0/SHA256SUMS.txt) |
 | 1.6.7 | Canvas 订阅、系统日历和笔记分享 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.7/wanan-xiaoji-cn-1.6.7-source.zip) · [SHA-256](downloads/1.6.7/SHA256SUMS.txt) |
@@ -19,6 +20,17 @@
 | 1.6.4 | 合并 PR #1 与 1.6.3 的功能 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.4/wanan-xiaoji-cn-1.6.4.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.6.4/wanan-xiaoji-cn-1.6.4-source.zip) · [SHA-256](downloads/1.6.4/SHA256SUMS.txt) |
 
 </details>
+
+## 1.8.0 今晚、日历和待办
+
+![模拟记录下的页面截图](downloads/1.8.0/preview.png)
+
+- 初次进入时选择今晚的安排和作息。选择「想歇一会儿」可以直接开始收尾。选择「事没做完」可以把下一步放进明天的待办。点「编辑」更换阻碍和小动作。
+- 收尾时点「记下收尾时间」。早上点「我起床了」，查看小礼物，确认时间与体感。入睡时间可以留空。没有手环时可以手记。一天的记录归到醒来的日期，时间按上海时区处理。连续三晚在目标时间或之前入睡，小刺猬会直接换睡姿。以后睡晚了也会保留。
+- 在「设置 → 收尾核对」自愿授予 Android 使用情况访问权限，需 Android 9 及以上。权限范围较广，本应用仅在本机处理屏幕和锁屏状态事件，不提取应用名称或保存事件明细。请在收尾前开启。记下收尾至起床之间，累计亮屏且处于解锁状态超过 5 分钟记为一次尝试，刚好 5 分钟仍算完成。无权限、重启或无法确认时显示未知。无收尾记录时不推断。日历上的颜色表示入睡是否按时，勾号表示收尾完成，两者独立。
+- 用屏核对只能近似反映放下手机的情况。系统事件可能有延迟或缺失，亮屏放置也可能计时。无法据此判断是否睡着或是否完成听歌等具体动作。若主动启用原有云备份，收尾记录与核对结果会随日记备份。使用主动建议时，未知结果不作为失败计入统计。
+- 设置中保留通知、数据来源、云同步、日程小部件和主动建议。「检查更新」仅在点击时读取 GitHub 的版本信息，需要网络。默认不上传健康数据进行分析。国内网络访问 GitHub 可能不稳定。
+- 分发前通过 16 组 Java 检查、浏览器与模拟系统接口测试以及签名和资源核对。未连接小米真机、个人健康账号或真实校园账号。安装包和源码的哈希见上方校验文件。
 
 ## 1.7.2 桌面日程、今晚安排与长期健康记录
 
@@ -82,7 +94,7 @@
 
 ## 安装
 
-应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.7.2-cn，versionCode 116，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
+应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.8.0-cn，versionCode 117，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
 
 右上角齿轮 → 设置顶部「通知、小部件与数据」。可进入通知、日程小部件、小米、云端及「校园连接：早八／考试／预约／学习通」。品牌偏好选项不能代替数据连接。
 
@@ -200,7 +212,7 @@ https://help.jianguoyun.com/?p=5677
 
 前端：进入 `web`，`npm ci` 后 `npm run build`。产物写入 `android/assets/app`。Java/资源构建：配置 Android35 的 `ANDROID_JAR`、`BUILD_TOOLS`，ECJ3.38的 `ECJ_JAR`，以及原发布签名的 `SIGNING_KEYSTORE`、`SIGNING_PASSWORD_FILE`，运行 `bash android/build.sh /绝对路径/output.apk`。签名私钥与密码不在源码包内；同包名覆盖更新需要原签名。
 
-测试：`node tests/ddl-rules.cjs`、`node tests/personal-proof.cjs`；设置 `CHROME_BIN` 后可运行 `tests/phone-ui.cjs`。Java检查使用 org.json 与 ECJ/JDK，含 CampusDataCheck、StudyAtSjtuCheck、CampusNavigationCheck、CampusHttpCheck、ReminderPlanCheck、EarlyClassCheck、ImportReviewCheck、VenueDetailCheck、CountdownCheck 和 ChaoxingCheck。CampusNavigationCheck/ChaoxingCheck 可接受输出路径生成实际注入脚本，供 `tests/page-reader.cjs`、`tests/chaoxing-page.cjs` 做本地合成页面检查。
+测试：`node tests/ddl-rules.cjs`、`node tests/personal-proof.cjs`；设置 `CHROME_BIN` 后可运行 `tests/quiet-ui.cjs` 和 `tests/phone-ui.cjs`。Java检查使用 org.json 与 ECJ/JDK，含 CampusDataCheck、StudyAtSjtuCheck、CampusNavigationCheck、CampusHttpCheck、ReminderPlanCheck、EarlyClassCheck、ImportReviewCheck、VenueDetailCheck、CountdownCheck 和 ChaoxingCheck。CampusNavigationCheck/ChaoxingCheck 可接受输出路径生成实际注入脚本，供 `tests/page-reader.cjs`、`tests/chaoxing-page.cjs` 做本地合成页面检查。
 
 官方资料：
 

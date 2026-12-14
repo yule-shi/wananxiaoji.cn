@@ -12,6 +12,6 @@
     <path
         android:fillColor="#F4F2EA"
         android:pathData="M 36,14 H 72 A 22,22 0 0,1 94,36 V 72 A 22,22 0 0,1 72,94 H 36 A 22,22 0 0,1 14,72 V 36 A 22,22 0 0,1 36,14 Z"
-        android:strokeColor="#E7E3D7"
+        android:strokeColor="#18191F"
         android:strokeWidth="1.5" />
 </vector>

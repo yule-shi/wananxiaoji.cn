@@ -132,7 +132,10 @@ final class SupportData {
                 int stepsBefore=steps.optInt(date.minusDays(1).toString(),-1);
                 if(stepsBefore>=0&&stepsBefore<=120000)pairs.add(new int[]{stepsBefore,duration});
             }
-            if(!before.optString("actionId").isEmpty()){
+            // 1.8 records attach the result to wake day. Never count unknown coverage as failure.
+            if(d.has("screenResult"))before=d;
+            else if(before.has("screenResult"))before=new JSONObject();
+            if(!before.optString("actionId").isEmpty()&&before.optInt("screenResult",1)>=0){
                 attempts++;boolean done=before.optBoolean("actionCompleted");if(done)success++;
                 if(n==0&&done)v.done=1;
                 String r=reason(before);sample.put("priorActionDone",done).put("priorReason",r);

@@ -38,6 +38,11 @@ final class ReminderPlan {
                         profile.optString("targetBedtime","23:30"),early?"明早有早八，准备休息吧":"到你预留的休息时间了",
                         earlyCopy+"今天可以先到这里。把还没做完的事留给明天。","tonight",now,zone,grace);
             }
+            JSONObject pending=root.optJSONObject("nightPending");
+            if(pending!=null){
+                long start=pending.optLong("at");
+                result.removeIf(e->e.at>=start&&e.at-start<12*3600000L&&("bedtime".equals(e.kind)||"winddown".equals(e.kind)));
+            }
             if(options.optBoolean("ddlEnabled",false))for(String group:new String[]{"ddlItems","campusEvents"}){
                 JSONArray rows=root.optJSONArray(group);if(rows==null)continue;
                 for(int i=0;i<rows.length();i++){

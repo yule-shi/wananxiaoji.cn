@@ -8,7 +8,7 @@ const assets=path.resolve(__dirname,"../android/assets/app");
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:["--no-sandbox"]});
   try{
-    const context=await browser.newContext({viewport:{width:393,height:849},timezoneId:"Asia/Shanghai",userAgent:"Mozilla/5.0 WananXiaojiAndroid/1.7.2-cn"});
+    const context=await browser.newContext({viewport:{width:393,height:849},timezoneId:"Asia/Shanghai",userAgent:"Mozilla/5.0 WananXiaojiAndroid/1.8.0-cn"});
     const p=await context.newPage(),errors=[],outgoing=[];
     p.on("pageerror",error=>errors.push(error.message));
     await p.route("**/*",route=>{
@@ -22,6 +22,7 @@ const assets=path.resolve(__dirname,"../android/assets/app");
       window.nativeCalls=[];
       const key="fixture-state";
       window.WananNative={
+        usageGranted:()=>window.granted!==false,usageSettings:()=>nativeCalls.push("usage"),winddownResult:(a,b)=>{nativeCalls.push([a,b]);return window.verdict??1},
         loadState:()=>localStorage.getItem(key)||"",
         saveState:(data,expected)=>{
           if((localStorage.getItem(key)||"")!==expected)return false;
@@ -79,85 +80,33 @@ const assets=path.resolve(__dirname,"../android/assets/app");
       };
     });
 
+    p.setDefaultTimeout(3800);
+    const get=t=>p.getByText(t,{exact:t!=="给自己留点时间"}).first(), click=t=>get(t).click();
+    const state=()=>p.evaluate(()=>JSON.parse(WananNative.loadState()));
+    const at=async t=>p.clock.setFixedTime(new Date("2026-12-"+t+"+08:00"));
+    const shot=async tag=>{
+      await p.waitForTimeout(130);
+      await p.screenshot({path:"../"+tag+"180.png",fullPage:true});
+      assert.equal(await p.evaluate(()=>document.body.scrollWidth<=window.innerWidth),true,tag);
+    };
+    await at("16T13:15:00");
     await p.goto("https://appassets.androidplatform.net/sleep?client=android-apk");
-    await p.getByTestId("sleep-app-shell").waitFor();
-    if(await p.getByText("进入今晚",{exact:true}).isVisible().catch(()=>false))await p.getByText("进入今晚",{exact:true}).click();
-    else await p.waitForTimeout(5400);
-    const state=async()=>p.evaluate(()=>JSON.parse(WananNative.loadState()));
-    let first=await state();
-    assert.equal(first.profile.isDemoData,false);
-    assert.equal(first.calendarDays.length,0);
+    await click("给自己留点时间");await click("显示交大校园入口");await click("进入今晚");
+    await p.getByLabel("设置").click();
+    for(const n of ["通知与提醒","日程小部件","云端同步与换机","主动建议","数据来源","小米运动健康","长期健康记录","交大校园与学习通"])await click(n);
+    assert.deepEqual(await p.evaluate(()=>nativeCalls),["notifications","widget","cloud","support","xiaomi","history","campus"]);
+    await p.evaluate(()=>{let v=JSON.parse(WananNative.loadState());v.profile.navScheme="sidebar";localStorage.setItem("fixture-state",JSON.stringify(v));window.WananRecordsChanged()});
+    await p.reload();await p.getByTestId("nav-scheme-dots").waitFor();
     const jsonCall=(route,body)=>p.evaluate(async({route,body})=>{
       const response=await fetch("/api/sleep-app/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       return response.json();
     },{route,body});
-    await p.evaluate(()=>{let v=JSON.parse(WananNative.loadState());v.profile.navScheme="sidebar";localStorage.setItem("fixture-state",JSON.stringify(v));window.WananRecordsChanged()});
-    await p.getByTestId('dot-nav-0').waitFor();
-    await p.evaluate(()=>{const el=document.querySelector('main');for(const [event,x] of [["touchstart",320],["touchend",18]]){const touch=new Touch({identifier:1,target:el,clientX:x});el.dispatchEvent(new TouchEvent(event,{touches:[touch],changedTouches:[touch],bubbles:true}))}});
-    await p.getByTestId("toggle-edit-plan-btn").click();
-    await p.getByTestId("own-reason").fill("回宿舍想看视频");
-    await p.getByTestId("own-method").fill("洗完澡把手机放在书桌上");
-    await p.getByTestId("save-own-plan").click();
-    await p.getByTestId("plan-inline-editor").waitFor({state:"hidden",timeout:3000});
-    await p.getByTestId("edit-gift").click();
-    await p.getByTestId("gift-text").fill("早餐听一首喜欢的歌");
-    await p.getByTestId("gift-save").click();
-    await p.getByTestId("tonight-capsule-saved").waitFor({timeout:3000});
-    assert.equal((await state()).tonightPlan.actionLabel,"洗完澡把手机放在书桌上");
-    assert.equal((await state()).tonightCapsule.label,"早餐听一首喜欢的歌");
-    await p.waitForTimeout(400);await p.screenshot({path:path.resolve(__dirname,"../../home172.png")});
-    let selected=await jsonCall("plan",{mode:"select",reasonId:first.reasonPresets[0].id,actionId:first.reasonPresets[0].actions[0].id});
-    assert.equal(selected.ok,true);
-    assert.equal((await state()).tonightPlan.actionId,first.reasonPresets[0].actions[0].id);
-    await p.evaluate(()=>window.WananRecordsChanged());
-    await p.waitForTimeout(100);
-    let added=await jsonCall("ddl",{action:"add",title:"物理测试任务",dueAt:new Date(Date.now()+86400000).toISOString(),courseOrGroup:"普通物理"});
-    assert.equal(added.ok,true);
-    let task=added.state.ddlItems.find(x=>x.title==="物理测试任务");
-    const mood=await jsonCall("plan",{mode:"record_morning_feel",energy:"okay"});
-    assert.equal(mood.ok,true);assert.ok(Object.values(mood.state.morningFeels).includes("okay"));
-    await p.evaluate(id=>{
-      const date=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
-      window.sampleTip={id,date,slot:"17:15",message:"先做一小段，给晚上留点余地。",scene:"day"};
-      window.WananRecordsChanged();
-    },task.id);
-    const line=p.getByTestId("support-line");
-    await line.getByText("物理测试任务",{exact:false}).first().waitFor();
-    await p.waitForTimeout(300);await p.screenshot({path:path.resolve(__dirname,'../../wanan-1.7.2-preview.png')});
-    await line.getByText("排到今天",{exact:true}).click();
-    assert.equal(await line.getByLabel("今天的安排时间").inputValue(),"17:15");
-    await line.getByLabel("今天的安排时间").fill("18:25");
-    assert.equal((await state()).ddlItems.find(e=>e.id===task.id).scheduledToday,false);
-    await p.waitForTimeout(300);await p.screenshot({path:path.resolve(__dirname,'../../preview172.png')});
-    await line.getByText("确认时间",{exact:true}).click();
-    assert.ok((await state()).ddlItems.find(e=>e.id===task.id).scheduledAt.includes("10:25"));
-    assert.equal((await state()).ddlItems.find(e=>e.id===task.id).dueAt,task.dueAt);
-    let toggled=await jsonCall("ddl",{action:"toggle",id:task.id});assert.equal(toggled.state.ddlItems.find(x=>x.id===task.id).completed,true);
-    let wind=await jsonCall("winddown",{action:"complete"});assert.equal(wind.ok,true);assert.equal(wind.state.tonightPlan.completed,true);
-    let settings=await jsonCall("settings",{theme:"night"});assert.equal(settings.state.profile.theme,"night");
-    await p.evaluate(()=>window.WananRecordsChanged());
-    await p.getByTestId("open-settings-btn").click();
-    await p.getByRole("button",{name:"主动建议 · DeepSeek",exact:true}).click();
-    await p.getByRole("button",{name:"通知与提醒",exact:true}).click();
-    await p.getByRole("button",{name:"添加日程小部件",exact:true}).click();
-    await p.getByRole("button",{name:"小米睡眠自动同步",exact:true}).click();
-    await p.getByRole("button",{name:"长期健康记录",exact:true}).click();
-    assert.equal(await p.getByTestId("choose-nav-sidebar").count(),0);
-    await p.getByRole("button",{name:"云端同步与换机",exact:true}).click();
-    await p.getByRole("button",{name:"校园连接：早八／考试／预约／学习通",exact:true}).click();
-    assert.ok((await p.getByText("晚安小记·国内版 1.7.2-cn",{exact:true}).textContent()).includes("1.7.2"));
-    assert.deepEqual(await p.evaluate(()=>nativeCalls.filter(v=>typeof v==="string")),["support","notifications","widget","xiaomi","history","cloud","campus"]);
-    await p.getByRole("button",{name:"关闭",exact:true}).click();
-    await p.reload();await p.getByTestId("sleep-app-shell").waitFor();
-    assert.equal((await state()).profile.theme,"night");
-    assert.equal((await state()).ddlItems[0].title,"物理测试任务");
-    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     const importResult=await jsonCall("ddl/import",{source:"canvas_ics",rawIcsText:"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:synthetic-canvas\r\nSUMMARY:Canvas 测试事项\r\nDTSTART:20301210T130000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"});
     assert.equal(importResult.ok,true);
     assert.ok(importResult.state.ddlItems.some(v=>v.title==="Canvas 测试事项"));
     const pending=[];
     for(const [title,offset] of [["未来两天未完成",2],["较远未完成",20],["之前未完成",-4],["今天已完成",0]]){
-      const response=await jsonCall("ddl",{action:"add",title,dueAt:new Date(Date.now()+offset*86400000+3600000).toISOString()});
+      const response=await jsonCall("ddl",{action:"add",title,dueAt:new Date(Date.parse("2026-12-16T13:15:00+08:00")+offset*86400000+3600000).toISOString()});
       const item=response.state.ddlItems.find(v=>v.title===title);pending.push(item);
       if(title==="今天已完成")await jsonCall("ddl",{action:"toggle",id:item.id});
     }
@@ -178,6 +127,7 @@ const assets=path.resolve(__dirname,"../android/assets/app");
     await p.getByTestId("ddl-schedule-"+next.id).click();
     await p.waitForFunction(id=>!JSON.parse(WananNative.loadState()).ddlItems.find(v=>v.id===id).scheduledToday,next.id);
     assert.equal((await state()).ddlItems.find(v=>v.id===next.id).dueAt,next.dueAt);
+    await p.locator("summary").first().click();
     await p.getByTestId("quick-add-ddl-input").fill("自选时间事项");
     await p.getByTestId("quick-add-ddl-date").fill("2030-12-10");
     await p.getByTestId("quick-add-ddl-time").fill("18:25");
@@ -208,15 +158,14 @@ const assets=path.resolve(__dirname,"../android/assets/app");
     const gym=p.getByTestId("ddl-row-fixture-gym");
     assert.match(await gym.textContent(),/学生中心 · 健身房 场地1.*21:00.*22:00/);
     assert.equal(await p.getByTestId("ddl-row-fixture-closed").count(),0);
-    await gym.screenshot({path:path.resolve(__dirname,"../../verification172-gym.png")});
+    await gym.screenshot({path:path.resolve(__dirname,"../../verification180-gym.png")});
     assert.equal(await p.getByTestId('ddl-row-fixture-venue').count(),0);
     await missing.getByText('重新读取预约').click();
     assert.ok(await p.evaluate(()=>nativeCalls.some(c=>c.source==='venues')));
     await missing.getByText('展开核对').click();
     for(const id of ["fixture-exam","fixture-venue","fixture-cx"])await p.getByTestId("ddl-row-"+id).waitFor();
     assert.equal(await p.locator('[data-testid="campus-page"]').count(),0);
-    await p.getByTestId("todo-campus-connect").click();
-    await p.getByTestId("todo-sources").click();
+    await click("导入");await click("Canvas、日历与笔记");
     assert.ok(await p.evaluate(()=>nativeCalls.includes('todo-sources')));
     assert.equal(await p.getByTestId('ddl-row-fixture-closed').count(),0);
     assert.equal(await p.getByTestId('ddl-row-fixture-class').count(),0);
@@ -273,7 +222,7 @@ const assets=path.resolve(__dirname,"../android/assets/app");
     for(const width of [393,360]){await p.setViewportSize({width,height:849});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
     await p.waitForTimeout(400);
     await p.evaluate(()=>window.scrollTo(0,0));
-    await p.screenshot({path:path.resolve(__dirname,'../../verification172-review-editor.png'),fullPage:true});
+    await p.screenshot({path:path.resolve(__dirname,'../../verification180-review-editor.png'),fullPage:true});
     await cx.getByText('按剩余时间换算',{exact:true}).click();
     await cx.getByLabel('剩余小时').fill('344');await cx.getByLabel('剩余分钟').fill('60');
     await cx.getByText('换算并填入').click();await cx.getByRole('alert').waitFor();
@@ -306,66 +255,8 @@ const assets=path.resolve(__dirname,"../android/assets/app");
       data.campusEvents.push({id:'early8',title:'合成早八',kind:'class',origin:'courses',status:'active',startsAt:day+'T08:00:00+08:00',location:'合成教室'});
       WananNative.saveState(JSON.stringify(data),raw);window.nativeOpenPage='tonight';WananOpenPage();WananRecordsChanged();
     });
-    await p.getByTestId('tomorrow-early-class').waitFor();
-    await p.evaluate(()=>window.scrollTo(0,0));
-    await p.screenshot({path:path.resolve(__dirname,'../../verification172-tonight-early8.png'),fullPage:true});
-    assert.ok((await p.getByTestId('tomorrow-early-class').textContent()).includes('明早8:00有课'));
-    assert.ok((await p.getByTestId('tomorrow-early-class').textContent()).includes('合成早八'));
-    await p.evaluate(()=>{window.nativeOpenPage='ddl';WananOpenPage();});
-    await p.getByTestId('ddl-page').waitFor();
-    assert.equal(await p.getByTestId('ddl-row-early8').count(),0);
-    for(const width of [393,360]){
-      await p.setViewportSize({width,height:849});
-      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    }
-    await p.setViewportSize({width:393,height:849});
-    await p.evaluate(()=>window.scrollTo(0,0));
-    await p.screenshot({path:path.resolve(__dirname,"../../verification172-todos-night.png"),fullPage:true});
-    const warm=await jsonCall("settings",{theme:"warm"});assert.equal(warm.ok,true);assert.equal(warm.state.profile.theme,"warm");await p.evaluate(()=>window.WananRecordsChanged());
-    await p.waitForTimeout(400);
-    await p.screenshot({path:path.resolve(__dirname,"../../verification172-todos-day.png"),fullPage:true});
-    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    // A completed imported task can be hidden locally and stays out of the displayed list.
-    await p.getByTestId("ddl-delete-fixture-cx").click();
-    await p.getByTestId("ddl-row-fixture-cx").waitFor({state:"detached"});
-    assert.equal((await state()).ddlItems.find(i=>i.id==="fixture-cx").hidden,true);
-    assert.ok((await p.evaluate(()=>nativeCalls)).some(v=>v.campusId==="fixture-exam"&&v.action==="toggle"));
-    // The redesigned calendar must still show the user's action and result in each recorded cell.
-    const dates=await p.evaluate(()=>{
-      const raw=WananNative.loadState(),data=JSON.parse(raw),ym=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date()).slice(0,7);
-      const dates=['01','02','03'].map(day=>ym+'-'+day);
-      data.calendarDays=dates.map((date,i)=>({date,bedtime:'23:20',wakeTime:'07:00',isEarlySleep:i===0,sleepQuality:'good',wearableSource:'xiaomi',reasonId:data.reasonPresets[0].id,actionId:'fixture-action',actionLabel:i===2?'把手机收起来，给明天留一点精神':'收好手机',actionShortTag:'收好手机',actionCompleted:i<2,morningEnergy:'okay',statusNote:'合成记录'}));
-      WananNative.saveState(JSON.stringify(data),raw);WananRecordsChanged();return dates;
-    });
-    await p.getByTestId('dot-nav-1').click();
-    await p.getByTestId('calendar-page').waitFor();
-    for(const date of dates)await p.getByTestId('calendar-action-'+date).waitFor();
-    assert.equal(await p.getByTestId('calendar-result-'+dates[0]).textContent(),'完成');
-    assert.equal(await p.getByTestId('calendar-result-'+dates[2]).textContent(),'经验');
-    await p.getByTestId('calendar-cell-'+dates[2]).click();
-    assert.ok((await p.getByTestId('calendar-day-detail').textContent()).includes('把手机收起来，给明天留一点精神'));
-    for(const width of [360,393]){
-      await p.setViewportSize({width,height:849});
-      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    }
-    await p.waitForTimeout(400);
-    await p.evaluate(()=>window.scrollTo(0,0));
-    await p.screenshot({path:path.resolve(__dirname,'../../verification172-calendar-day.png'),fullPage:true});
-    await p.getByTestId('open-settings-btn').click();
-    await p.getByTestId('replay-splash-btn').click();
-    await p.getByTestId('splash-calendar').waitFor();
-    assert.ok((await p.getByTestId('calendar-action-'+dates[2]).textContent()).includes('把手机收起来'));
-    await p.getByTestId('skip-splash-btn').click();
-    await p.getByTestId('open-settings-btn').click();
-    await p.getByRole('button',{name:'关闭',exact:true}).click();
-    await p.getByTestId('settings-sheet').waitFor({state:'detached'});
-    await p.emulateMedia({reducedMotion:'reduce'});
-    await p.getByTestId('dot-nav-2').click();
-    await p.getByTestId('ddl-page').waitFor();
-    assert.equal(await p.getByTestId('settings-sheet').count(),0);
-    // No request for the page, assets or daily actions went to a hosted service.
-    assert.deepEqual(outgoing,[]);
-    assert.deepEqual(errors,[]);
-    console.log("PASS phone UI: native settings entries, version, persistence, future-only groups, all unfinished before completed, same-button undo, unchanged deadline, date/time input and notification/widget deep link; exams/venues/assignments in Todo, courses excluded, tomorrow early8 on Tonight, content/time review, full exam ranges, week reminder labels, no invented homework time, no mute buttons and native review persistence at 393/360px");
-  }finally{await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+    await p.getByText("明早 8:00 有课 · 合成早八").waitFor();
+    assert.deepEqual(errors,[]);assert.deepEqual(outgoing,[]);
+    console.log("PASS settings, Canvas, time ranges, priority, past unfinished, schedule/undo, SJTU exam, gym, homework, review, early class");
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

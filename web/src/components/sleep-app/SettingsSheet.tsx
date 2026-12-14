@@ -118,7 +118,7 @@ export function SettingsSheet({
 
         <section className="card-sub mt-4 space-y-2.5 p-3.5" data-testid="native-features">
           <p className="text-xs font-medium">手机功能</p>
-          <p className="faint text-[11px]">晚安小记·国内版 1.7.2-cn</p>
+          <p className="faint text-[11px]">晚安小记·国内版 1.8.0-cn</p>
           <div className="flex flex-wrap gap-2">
             {[
               ["主动建议 · DeepSeek","openSupport"],

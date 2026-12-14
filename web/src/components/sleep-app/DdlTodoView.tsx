@@ -128,10 +128,9 @@ export function DdlTodoView({
         </div>
       </section>
 
-      {(window as any).WananNative?.openTodoSources && <button type="button" className="btn btn-outline w-full text-xs" data-testid="todo-sources" onClick={()=>(window as any).WananNative.openTodoSources()}>待办来源 · Canvas、小米日历、笔记</button>}
-      {(window as any).WananNative && <button className="faint text-left text-xs underline underline-offset-4" onClick={()=>(window as any).WananNative.openCampusConnections?.()} data-testid="todo-campus-connect">连接考试、预约和学习通</button>}
 
       {/* 快速添加 */}
+      <details className="quick180"><summary>＋ 添加待办</summary>
       <form onSubmit={handleQuickAdd} className="card p-3.5">
         <div className="flex items-center gap-2">
           <input
@@ -189,6 +188,7 @@ export function DdlTodoView({
         </div>
         {endTime && endTime===dueTime && <p className="text-xs">起止时间不能相同</p>}
       </form>
+      </details>
 
       {incomplete.length > 0 && (
         <section className="card p-3.5 text-sm" data-testid="incomplete-orders">
