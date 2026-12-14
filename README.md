@@ -1,5 +1,11 @@
 # 晚安小记 · 国内版 1.8.1
 
+## 日常网页 1.8.2
+
+[打开日常版](https://yule-shi.github.io/wananxiaoji.cn/?v=182) · [离线单文件](downloads/web-1.8.2/wanan.html) · [网页版源码、静态部署包与说明](downloads/web-1.8.2/) · [合成日历样例](downloads/web-1.8.2/wanan-ics-test.ics)
+
+补充首次使用确认、撤回及加密备份。日历导入识别截止时间、全天事项和常见时区，可查看过滤原因、补时间和选择课程。网页不托管私人订阅，不登录校园账号，不支持原生后台能力。直接读取受浏览器和校园网络限制，可下载后选择文件。当前未完成大陆多网络或真实校园账号验证。
+
 ## 手机网页 1.8.1 · 校园体验 0.2
 
 [日常版](https://yule-shi.github.io/wananxiaoji.cn/) · [校园体验版](https://yule-shi.github.io/wananxiaoji.cn/campus.html) · [日常版二维码](downloads/web-1.8.1/wanan-daily-qr.png) · [校园版二维码](downloads/web-1.8.1/wanan-campus-02-qr.png) · [源码、静态部署包与离线文件](downloads/web-1.8.1/)
