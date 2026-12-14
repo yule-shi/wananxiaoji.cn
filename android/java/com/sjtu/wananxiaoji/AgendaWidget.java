@@ -18,6 +18,7 @@ public final class AgendaWidget extends AppWidgetProvider {
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager manager,int id,Bundle options){update(c,manager,id);}
     @Override public void onReceive(Context c,Intent i){
         super.onReceive(c,i);
+        if(!PrivacyGate.accepted(c)){updateAll(c);return;}
         if(PINNED.equals(i.getAction())&&AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,AgendaWidget.class)).length>0){
             updateAll(c);android.widget.Toast.makeText(c,"已添加晚安小记日程",android.widget.Toast.LENGTH_SHORT).show();
         }
@@ -28,6 +29,17 @@ public final class AgendaWidget extends AppWidgetProvider {
         for(int id:m.getAppWidgetIds(new ComponentName(c,AgendaWidget.class)))update(c,m,id);
     }
     private static void update(Context c,AppWidgetManager m,int id){
+        if(!PrivacyGate.accepted(c)){
+            RemoteViews locked=new RemoteViews(c.getPackageName(),R.layout.widget_agenda);
+            locked.setTextViewText(R.id.widget_date,"晚安小记");
+            locked.setTextViewText(R.id.widget_count,"尚未同意协议");
+            locked.setTextViewText(R.id.widget_empty,"请打开晚安小记阅读协议");
+            locked.setViewVisibility(R.id.widget_empty,View.VISIBLE);
+            for(int row:new int[]{R.id.row1,R.id.row2,R.id.row3,R.id.row4,R.id.row5,R.id.widget_undo,R.id.widget_next,R.id.widget_add,R.id.widget_refresh})locked.setViewVisibility(row,View.GONE);
+            Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            locked.setOnClickPendingIntent(R.id.widget_root,PendingIntent.getActivity(c,72,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+            m.updateAppWidget(id,locked);return;
+        }
         long now=System.currentTimeMillis();ZoneId zone=CampusData.CN;
         List<JSONObject> items=ReminderPlan.agenda(ReminderScheduler.data(c).getString("records",""),now);
         RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.widget_agenda);
