@@ -47,6 +47,8 @@ final class CampusSync {
         sync(c,"chaoxing",captured,done,html,System.currentTimeMillis());
     }
     private static synchronized Future<?> sync(Context context,String source,JSONObject captured,Done done,String html,long readAt){
+        if(!Consent.has(context,"campus"))return null;
+        
         Context c=context.getApplicationContext();if(busy){if(done!=null)done.done("已有同步在进行，请稍后查看状态。");return null;}
         if(source!=null&&!valid(source)){if(done!=null)done.done("未知校园来源。");return null;}
         busy=true;
@@ -63,6 +65,8 @@ final class CampusSync {
         WORKER.execute(task);return task;
     }
     private static String read(Context c,String source,JSONObject captured,String html,long readAt){
+        if(!Consent.has(c,"campus"))return "已暂停";
+        
         long generation=prefs(c).getLong("generation-"+source,0);
         status(c,source,"reading","正在核对登录与读取数据…",0,false);
         prefs(c).edit().putLong("attempt-"+source,System.currentTimeMillis()).apply();
@@ -137,6 +141,8 @@ final class CampusSync {
         new SecureStore(c).remove("campus-"+source);status(c,source,"stopped","已停止自动同步，导入记录保留。",0,false);
     }
     static void auto(Context c){
+        if(!Consent.has(c,"campus"))return;
+        
         long now=System.currentTimeMillis();boolean due=false;
         for(String s:SOURCES)if(prefs(c).getBoolean("enabled-"+s,false)&&now-prefs(c).getLong("attempt-"+s,0)>15*60_000L)due=true;
         if(due)sync(c,null,null,null);scheduleJob(c);
@@ -155,6 +161,8 @@ final class CampusSync {
     static void changed(Context c){ReminderScheduler.reschedule(c);AgendaWidget.updateAll(c);broadcast(c);}
     private static void broadcast(Context c){c.sendBroadcast(new Intent(ACTION).setPackage(c.getPackageName()));}
     static void scheduleJob(Context c){
+        if(!Consent.has(c,"campus"))return;
+        
         JobScheduler jobs=(JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);if(jobs==null)return;
         if(!prefs(c).getBoolean("background",false)){jobs.cancel(16001);return;}
         if(jobs.getPendingJob(16001)!=null)return;

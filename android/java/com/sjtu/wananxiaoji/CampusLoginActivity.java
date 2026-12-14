@@ -52,7 +52,9 @@ public final class CampusLoginActivity extends Activity {
         @Override public void onReceivedSslError(WebView view,SslErrorHandler handler,SslError error){handler.cancel();status("此页面的安全连接未通过验证，已停止加载。请检查手机时间或网络后重试。");}
     };}
     @Override protected void onCreate(Bundle saved){
-        super.onCreate(saved);source=getIntent().getStringExtra("source");if(!CampusSync.valid(source)){finish();return;}
+        super.onCreate(saved);
+        if(!Consent.has(this,"campus")){finish();return;}
+        source=getIntent().getStringExtra("source");if(!CampusSync.valid(source)){finish();return;}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xFFFAF9F5);
         LinearLayout bar=new LinearLayout(this);bar.setPadding(10,8,10,4);
         Button back=new Button(this);back.setText("返回");back.setOnClickListener(v->finish());bar.addView(back);

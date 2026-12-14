@@ -1,26 +1,24 @@
 {
-  "version": "1.8.0-cn",
+  "version": "1.8.1-cn",
   "applicationId": "com.sjtu.wananxiaoji.cn",
-  "versionCode": 117,
+  "versionCode": 118,
   "verifiedOn": "2026-12-14",
-  "apkSha256": "033d05f2598dc49920531b012a44a688661d9e0b5e3a234cf9d1a5469928b70f",
-  "apkBytes": 321141,
+  "apkSha256": "d876edee716646d4c40190f8ce4e9eb6f8184baf8b9dde4af33d1458f050c9f4",
+  "apkBytes": 329545,
   "signerCertificateSha256": "5cbcb1347577d21095bebeee88f72bcd84ea9fe866ffa36e40a13bc2007bfc6e",
   "assetSha256": {
-    "app.css": "df75c636fb2e7b57b679285fba9fea18fdbec86ab6084394ed8496543e795d03",
-    "app.js": "acb22bfef24d162ae8a41d64c2ba1e4f060e020a64fe63115c135dba612cd7c9",
-    "index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48"
+    "app/app.css": "df75c636fb2e7b57b679285fba9fea18fdbec86ab6084394ed8496543e795d03",
+    "app/app.js": "c55b619e4d48bd48377093bdd1f100124bc2e04559c35b9cfb53cb91a3ab2a44",
+    "app/index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48",
+    "legal/terms.txt": "d2579adfd9a5d1b6ad57c6b14a444d01719df8b5f42acdb2a851bf50cc6b6366",
+    "legal/privacy.txt": "435c2fa6af684a7bd59df6bec3891e24008026f24bcbe1edae767ae3e3a6422d"
   },
   "passed": [
-    "APK v2/v3, zipalign, version, signer vs 1.7.2, asset byte comparison",
-    "CampusDataCheck StudyAtSjtuCheck ReminderPlanCheck CampusNavigationCheck CampusHttpCheck ChaoxingCheck EarlyClassCheck ImportReviewCheck VenueDetailCheck CountdownCheck TodoDataCheck SupportCheck XiaomiProtocolCheck",
-    "NightIntervalsCheck (300000 ms and 300001 ms, lock screen, missing events, startup), HealthLogCheck, WidgetItemsCheck",
-    "chaoxing-page.cjs, ddl-rules.cjs, personal-proof.cjs",
-    "quiet-ui.cjs and phone-ui.cjs, bundled assets in mobile Chromium 360px / 393px with synthetic bridge: onboarding, legacy state, cross-day gift, usage results, posture retention, calendar, exam, venues, homework review, schedule, Canvas fixture, task ranges"
+    "APK v2/v3, zipalign, version, certificate matched 1.8.0, asset comparison",
+    "privacy-check.cjs (static), ddl-rules.cjs, personal-proof.cjs",
+    "NightIntervalsCheck passed\nPASS long-term health: 15 checks\nPASS widget 10 checks\nPASS VenueDetailCheck: 29 checks\nPASS campus parsing, identity, no guessed dates, local actions, resync reconciliation, partial/error preservation, signed-link removal and official host restrictions: 34 assertions\nPASS Study at SJTU adapter: 13 assertions; observed live schema, week0, odd-week suffix, official calendar dates, unknown period14 guard, cross-year exams and local reconciliation\nPASS reminder opt-in, sleep times, advance/at-time preferences, completed/past exclusion, delivery revalidation, widget ordering, campus time/status/hidden/completion guards, old-date labels, demo exclusion and timezone changes\nPASS official navigation policy: 11 assertions, including encoded callback preservation and app login origin boundary\nPASS actual campus transport with synthetic HTTPS responses: 29 assertions; read-only operations, login verification, signature flow and cookie boundaries\nPASS Chaoxing parsers/cookies: 16 assertions; signed queries, reviewed status, current-page partial import, login/host boundaries, path cookies, renewal/expiry and persisted session\nPASS early8 behavior: 15 assertions; migration, only08:00, previous evening, midnight, mute/cancel, notifications opt-in and no Todo/widget course alarms\nPASS import review and exam week: 24 assertions; source parsing, migration, full name/range/deadline confirmation, resync preservation/invalidation, concurrent changes, exact weekly alarm and cancelled-booking filtering\nPASS countdown 22 checks\nPASS 24 source checks\nPASS 27 checks for privacy, step aggregation, timetable, planning, mode and reminders\nPASS Java protocol against independent crypto vectors, sleep units, nap exclusion, duplicates and preserved personal feedback"
   ],
   "limitations": [
-    "No physical Android device, live Xiaomi, campus, DeepSeek, GitHub in-app version request, background scheduling or launcher test.",
-    "Usage check is a screen-interactive and unlocked estimate. Events can be delayed, missing or vendor-dependent. No inference of actual sleep or performance of a specific action.",
-    "Build reports deprecation warnings for Android and Java APIs."
+    "No physical device or emulator. Native consent UI, lifecycle, background behavior, accounts and system permissions require device verification. No legal certification."
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "version": "1.8.0-cn",
+  "applicationId": "com.sjtu.wananxiaoji.cn",
+  "versionCode": 117,
+  "verifiedOn": "2026-12-14",
+  "apkSha256": "033d05f2598dc49920531b012a44a688661d9e0b5e3a234cf9d1a5469928b70f",
+  "apkBytes": 321141,
+  "signerCertificateSha256": "5cbcb1347577d21095bebeee88f72bcd84ea9fe866ffa36e40a13bc2007bfc6e",
+  "assetSha256": {
+    "app.css": "df75c636fb2e7b57b679285fba9fea18fdbec86ab6084394ed8496543e795d03",
+    "app.js": "acb22bfef24d162ae8a41d64c2ba1e4f060e020a64fe63115c135dba612cd7c9",
+    "index.html": "025e2e9509d25c00d51280df92370376dc0eb26f69c8956b87b59417f3469f48"
+  },
+  "passed": [
+    "APK v2/v3, zipalign, version, signer vs 1.7.2, asset byte comparison",
+    "CampusDataCheck StudyAtSjtuCheck ReminderPlanCheck CampusNavigationCheck CampusHttpCheck ChaoxingCheck EarlyClassCheck ImportReviewCheck VenueDetailCheck CountdownCheck TodoDataCheck SupportCheck XiaomiProtocolCheck",
+    "NightIntervalsCheck (300000 ms and 300001 ms, lock screen, missing events, startup), HealthLogCheck, WidgetItemsCheck",
+    "chaoxing-page.cjs, ddl-rules.cjs, personal-proof.cjs",
+    "quiet-ui.cjs and phone-ui.cjs, bundled assets in mobile Chromium 360px / 393px with synthetic bridge: onboarding, legacy state, cross-day gift, usage results, posture retention, calendar, exam, venues, homework review, schedule, Canvas fixture, task ranges"
+  ],
+  "limitations": [
+    "No physical Android device, live Xiaomi, campus, DeepSeek, GitHub in-app version request, background scheduling or launcher test.",
+    "Usage check is a screen-interactive and unlocked estimate. Events can be delayed, missing or vendor-dependent. No inference of actual sleep or performance of a specific action.",
+    "Build reports deprecation warnings for Android and Java APIs."
+  ]
+}

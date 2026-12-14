@@ -35,7 +35,7 @@ final class ReminderScheduler {
         SharedPreferences prefs=preferences(c);
         for(String key:new HashSet<>(prefs.getStringSet("scheduled",Collections.emptySet())))manager.cancel(alarm(c,key));
         Set<String> scheduled=new HashSet<>();
-        if(permitted(c)){
+        if(Consent.ok(c)&&permitted(c)){
             List<ReminderPlan.Entry> queue=new ArrayList<>(ReminderPlan.build(data(c).getString("records",""),options(c),System.currentTimeMillis(),ZoneId.systemDefault(),0));
             boolean replace=SupportJob.enabled(c)&&SupportJob.prefs(c).getBoolean("night",true);
             if(replace)queue.removeIf(e->"winddown".equals(e.kind));
@@ -83,6 +83,8 @@ final class ReminderScheduler {
         reschedule(c);AgendaWidget.updateAll(c);
     }
     static void notify(Context c,ReminderPlan.Entry entry){
+        if(!Consent.ok(c))return;
+        
         if(!permitted(c))return;
         JSONObject opt=options(c);boolean sound=opt.optBoolean("sound",true),vibrate=opt.optBoolean("vibrate",true);
         String group=entry.kind.equals("ddl")?"ddl":"sleep";

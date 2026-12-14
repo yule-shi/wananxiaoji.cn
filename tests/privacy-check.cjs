@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('assert').strict
+const java=name=>fs.readFileSync('android/java/com/sjtu/wananxiaoji/'+name+'.java','utf8')
+const main=java('MainActivity'), gate=java('Consent')
+assert(main.indexOf('if(!Consent.ok(this)){Consent.start')>0)
+for(const init of ['state = getSharedPreferences','CampusSync.migrate','new WebView(this)','new CloudConnection(this','new XiaomiConnection(this'])assert(main.indexOf(init)>main.indexOf('Consent.start(this)'))
+assert(main.includes('super.onResume();\n        if(webView==null||!Consent.ok(this))return;'))
+assert(!/new WebView|\.openConnection\(|requestPermissions\(/.test(gate))
+assert(gate.includes('basic.isChecked()&&local.isChecked()')&&!gate.includes('setChecked(true)'))
+assert(gate.includes('finishAndRemoveTask')&&gate.includes('撤回全部同意并退出'))
+for(const k of ['HealthJob','SupportJob','CampusSyncJob','CampusLoginActivity','ReminderRestoreReceiver','ReminderReceiver','QuickAddActivity','WidgetAction','AgendaWidget','NightUsage','SupportJob','CloudConnection','XiaomiConnection','CampusSync','HealthArchive','TodoConnections'])assert(/Consent\.(ok|has)\(/.test(java(k)),k)
+for(const t of ['privacy','terms'])assert(fs.readFileSync('android/assets/legal/'+t+'.txt','utf8').includes('GitHub @yule-shi'))
+assert(fs.readFileSync('android/assets/app/app.js','utf8').includes('openPrivacy'))
+console.log('PASS static privacy gates and packaged settings')

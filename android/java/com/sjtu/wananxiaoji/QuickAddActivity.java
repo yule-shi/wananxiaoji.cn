@@ -27,7 +27,9 @@ public final class QuickAddActivity extends Activity {
         new TimePickerDialog(this,(v,h,m)->{if(finish)end=LocalTime.of(h,m);else start=LocalTime.of(h,m);refresh();},initial.getHour(),initial.getMinute(),true).show();
     }
     @Override protected void onCreate(Bundle state){
-        super.onCreate(state);setTitle("添加日程");
+        super.onCreate(state);
+        if(!Consent.ok(this)){finish();return;}
+        setTitle("添加日程");
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,pad);
         title=new EditText(this);title.setHint("要做什么？");title.setSingleLine();title.setId(android.R.id.edit);

@@ -23,12 +23,16 @@ final class HealthArchive {
         schedule(c);
     }
     static void schedule(Context c){
+        if(!Consent.has(c,"history")||!Consent.has(c,"mi"))return;
+        
         JobScheduler jobs=c.getSystemService(JobScheduler.class);
         if(!prefs(c).getBoolean("enabled",false)){jobs.cancel(JOB);return;}
         if(jobs.getPendingJob(JOB)==null)jobs.schedule(new JobInfo.Builder(JOB,new ComponentName(c,HealthJob.class))
              .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(12*3600000L).setPersisted(true).build());
     }
     static void start(Context c,boolean manual){
+        if(!Consent.has(c,"history")||!Consent.has(c,"mi"))return;
+        
         Context app=c.getApplicationContext();
         if(prefs(app).getBoolean("enabled",false))executor.execute(()->sync(app,manual));
     }
@@ -36,6 +40,8 @@ final class HealthArchive {
         return p.getBoolean("enabled",false)&&p.getLong("generation",0)==gen&&!Thread.currentThread().isInterrupted();
     }
     static void sync(Context c,boolean manual){
+        if(!Consent.has(c,"history")||!Consent.has(c,"mi"))return;
+        
         SharedPreferences p=prefs(c);long gen=p.getLong("generation",0),now=System.currentTimeMillis();
         if(!valid(p,gen)||(!manual&&now-p.getLong("last",0)<4*3600000L))return;
         p.edit().putLong("last",now).apply();
@@ -81,6 +87,8 @@ final class HealthArchive {
         TextView t=new TextView(box.getContext());t.setText(s);t.setPadding(0,12,0,12);t.setTextSize(14);box.addView(t);return t;
     }
     static void show(Activity a){
+        if(!Consent.ask(a,"history",()->show(a)))return;
+        
         try{panel(a,read(a));}catch(Exception e){message(a,"本机记录暂时无法打开，已保留原文件。");}
     }
     static void panel(Activity a,JSONObject days)throws Exception{

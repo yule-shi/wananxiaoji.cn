@@ -30,6 +30,8 @@ final class XiaomiConnection {
     }
 
     void show(){
+        if(!Consent.ask(activity,"mi",this::show))return;
+        
         boolean connected=false;
         try{connected=!secure.get("xiaomi").isEmpty();}catch(Exception ignored){}
         if(connected&&message.equals("尚未连接小米账号。"))message="已保存小米连接。";
@@ -102,6 +104,8 @@ final class XiaomiConnection {
     }
 
     void sync(boolean explicit){
+        if(!Consent.has(activity,"mi"))return;
+        
         JSONObject stored;
         try{String text=secure.get("xiaomi");if(text.isEmpty())return;stored=new JSONObject(text);}
         catch(Exception invalid){message="登录凭据暂不可用，请重新连接。";return;}

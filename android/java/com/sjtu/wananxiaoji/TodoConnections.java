@@ -29,6 +29,8 @@ final class TodoConnections {
         if(!a.isDestroyed()&&!a.isFinishing())new AlertDialog.Builder(a).setTitle(title).setMessage(text).setPositiveButton("知道了",null).show();
     }
     void show(){
+        if(!Consent.ask(a,"todo",this::show))return;
+        
         SharedPreferences p=prefs(a);
         List<String> entries=new ArrayList<>(Arrays.asList(
             "交大 Canvas 作业\n"+p.getString("canvas-status","连接个人日历订阅"),
@@ -122,6 +124,8 @@ final class TodoConnections {
     }
     void shared(Intent intent){
         if(!Intent.ACTION_SEND.equals(intent.getAction())||!"text/plain".equals(intent.getType()))return;
+        if(!Consent.ask(a,"todo",()->shared(intent)))return;
+        
         CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         intent.removeExtra(Intent.EXTRA_TEXT);
         if(text!=null&&text.length()>0&&text.length()<=20000)notes(text.toString());
@@ -166,10 +170,14 @@ final class TodoConnections {
         });
     }
     static void auto(Context context){
+        if(!Consent.has(context,"todo"))return;
+        
         Context c=context.getApplicationContext();
         WORK.execute(()->sync(c,null,null,false));
     }
     static synchronized String sync(Context c,String url,Set<String> selected,boolean force){
+        if(!Consent.has(c,"todo"))return "";
+        
         SharedPreferences p=prefs(c);long now=System.currentTimeMillis();
         if(!force&&now-p.getLong("last",0)<900000)return "";
         p.edit().putLong("last",now).apply();

@@ -19,13 +19,13 @@ public final class SupportJob extends JobService {
     static final String[] LABELS={"晨起","白天按需","睡前","周日回顾"};
     static final int BASE=17020;
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("support-v1",MODE_PRIVATE);}
-    static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false);}
+    static boolean enabled(Context c){return Consent.has(c,"ai")&&prefs(c).getBoolean("enabled",false);}
     static JSONObject state(Context c)throws Exception{return new JSONObject(ReminderScheduler.data(c).getString("records",""));}
     static int mode(Context c){return prefs(c).getInt("mode",1);}
     static SupportData.View view(Context c,JSONObject root,String scene,long now)throws Exception{
         JSONObject steps=new JSONObject(prefs(c).getString("steps","{}"));
         JSONObject history=null;
-        if("week".equals(scene))try{history=HealthArchive.read(c);HealthLog.steps(history,steps);}catch(Exception ignored){}
+        if(Consent.has(c,"history")&&"week".equals(scene))try{history=HealthArchive.read(c);HealthLog.steps(history,steps);}catch(Exception ignored){}
         SupportData.View view=SupportData.build(root,steps,now,scene,mode(c));
         if(history!=null&&HealthArchive.prefs(c).getBoolean("shareActivity",false)){
             JSONArray comparisons=HealthLog.weekly(history);
@@ -194,6 +194,8 @@ public final class SupportJob extends JobService {
         }catch(Exception ignored){}
     }
     static void refreshSleep(Context c){
+        if(!Consent.has(c,"mi"))return;
+        
         if(!enabled(c)||!prefs(c).getBoolean("wakeSync",false)||!prefs(c).getBoolean("morning",true))return;
         try{
             String raw=new SecureStore(c).get("xiaomi");
@@ -210,6 +212,8 @@ public final class SupportJob extends JobService {
     }
     private Future<?> task;
     public boolean onStartJob(JobParameters p){
+        if(!Consent.has(this,"ai"))return false;
+        
         task=WORK.submit(()->{try{
             if("morning".equals(p.getExtras().getString("scene"))&&System.currentTimeMillis()<p.getExtras().getLong("target"))refreshSleep(getApplicationContext());
             if(System.currentTimeMillis()<p.getExtras().getLong("target"))

@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
 
     private static final String ALLOWED_HOST = "appassets.androidplatform.net";
     private static final String ENTRY_URL = "https://appassets.androidplatform.net/sleep?client=android-apk";
-    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.8.0-cn";
+    private static final String UA_SUFFIX = " WananXiaojiAndroid/1.8.1-cn";
     private static final String OFFLINE_BASE_URL = "https://offline.wananxiaoji.local/";
     private static final String OFFLINE_SCHEME = "wanan-offline";
     private static final String STATE_LAST_URL = "last_target_url";
@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(!Consent.ok(this)){Consent.start(this);return;}
+        
 
         if (savedInstanceState != null) {
             String savedUrl = savedInstanceState.getString(STATE_LAST_URL);
@@ -295,7 +297,7 @@ public class MainActivity extends Activity {
                 if (url != null && !pendingMainFrameError) {
                     showingOfflinePage = false;
                     offlineRetryTapCount = 0;
-                    CookieManager.getInstance().flush();
+                    if(webView!=null&&Consent.ok(MainActivity.this))CookieManager.getInstance().flush();
                     if(xiaomi!=null)xiaomi.sync(false);
                     if(cloud!=null)cloud.sync(false);
                 }
@@ -501,6 +503,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if(webView==null||!Consent.ok(this))return;
+        
         ReminderScheduler.reschedule(this);
         AgendaWidget.updateAll(this);
         CampusSync.auto(this);
@@ -518,7 +522,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        CookieManager.getInstance().flush();
+        if(webView!=null&&Consent.ok(this))CookieManager.getInstance().flush();
         if (webView != null) {
             webView.onPause();
         }
@@ -527,7 +531,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        CookieManager.getInstance().flush();
+        if(webView!=null&&Consent.ok(this))CookieManager.getInstance().flush();
         super.onStop();
     }
 
@@ -591,12 +595,16 @@ public class MainActivity extends Activity {
     void openCloud(){cloud.show();}
 
     @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);setIntent(intent);new TodoConnections(this).shared(intent);pendingOpenPage=intent.getStringExtra("open-page");
+        super.onNewIntent(intent);setIntent(intent);
+        if(webView==null||!Consent.ok(this))return;
+        new TodoConnections(this).shared(intent);pendingOpenPage=intent.getStringExtra("open-page");
         if(webView!=null&&!showingOfflinePage)webView.evaluateJavascript("window.WananOpenPage&&window.WananOpenPage()",null);
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(webView==null||!Consent.ok(this))return;
+        
         if(code==167){
             if(TodoConnections.allowed(this))new TodoConnections(this).calendar();
             else new android.app.AlertDialog.Builder(this).setTitle("未开启日历读取").setMessage("只有授权后才能选择系统日历。也可以分享或粘贴待办文本。")
@@ -638,20 +646,21 @@ public class MainActivity extends Activity {
                         }
                         JSONObject obj=new JSONObject(data.toString("UTF-8"));
                         if(getPackageName().equals(obj.getString("applicationId"))&&obj.getString("version").matches("[0-9.]{3,20}-cn"))
-                            message=obj.getInt("versionCode")>117?"发现新版本 "+obj.getString("version"):"已经是最新版本";
+                            message=obj.getInt("versionCode")>118?"发现新版本 "+obj.getString("version"):"已经是最新版本";
                     }
                 }catch(Exception ignored){}finally{if(h!=null)h.disconnect();}
                 final String msg=message;
                 runOnUiThread(()->{
                     if(isFinishing()||isDestroyed())return;
-                    new android.app.AlertDialog.Builder(MainActivity.this).setTitle("版本 1.8.0").setMessage(msg)
+                    new android.app.AlertDialog.Builder(MainActivity.this).setTitle("版本 1.8.1").setMessage(msg)
                     .setPositiveButton("查看下载页",(dialog,button)->openExternalUri(Uri.parse("https://github.com/yule-shi/wananxiaoji.cn#readme")))
                     .setNegativeButton("关闭",null).show();
                 });
             });
         }
+        @JavascriptInterface public void openPrivacy(){runOnUiThread(()->Consent.manage(MainActivity.this));}
         @JavascriptInterface public boolean usageGranted(){return NightUsage.granted(MainActivity.this);}
-        @JavascriptInterface public void usageSettings(){runOnUiThread(()->NightUsage.settings(MainActivity.this));}
+        @JavascriptInterface public void usageSettings(){runOnUiThread(()->{Runnable open=()->NightUsage.settings(MainActivity.this);if(Consent.ask(MainActivity.this,"screen",open))open.run();});}
         @JavascriptInterface public int winddownResult(long start,long end){return NightUsage.check(MainActivity.this,state.getString("records",""),start,end);}
         @JavascriptInterface public void openHealthArchive(){runOnUiThread(()->HealthArchive.show(MainActivity.this));}
         @JavascriptInterface public void openXiaomi() { runOnUiThread(xiaomi::show); }
@@ -675,7 +684,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openTodoSources() {runOnUiThread(()->new TodoConnections(MainActivity.this).show());}
         @JavascriptInterface public void addAgendaWidget() { runOnUiThread(features::pinWidget); }
-        @JavascriptInterface public String appVersion() { return "1.8.0-cn"; }
+        @JavascriptInterface public String appVersion() { return "1.8.1-cn"; }
         @JavascriptInterface public boolean examWeekReminderEnabled() { return ReminderScheduler.options(MainActivity.this).optBoolean("examWeekEnabled",true); }
         @JavascriptInterface public void openCampusConnections() { runOnUiThread(()->{pendingOpenPage="campus";new CampusConnections(MainActivity.this).show();}); }
         @JavascriptInterface public void openCampusSource(String source) { runOnUiThread(()->{if(CampusSync.valid(source)){pendingOpenPage="campus";new CampusConnections(MainActivity.this).login(source);}}); }
@@ -709,7 +718,7 @@ public class MainActivity extends Activity {
             if(identifier.length()>80||url.length()>2048||body.length()>1_000_000||headers.length()>5000)return;
             network.execute(()->{
                 JSONObject result=new JSONObject();
-                try { result=NativeHttp.perform(url,method,headers,body,state.getString("records","")); }
+                try { if(!Consent.has(MainActivity.this,"todo")||!"https://oc.sjtu.edu.cn".equals("https://"+android.net.Uri.parse(url).getHost()))throw new SecurityException();result=NativeHttp.perform(url,method,headers,body,state.getString("records","")); }
                 catch(Exception error) {
                     try{result.put("error","没有连接到数据来源，请检查网络后重试。");}catch(Exception ignored){}
                 }
@@ -731,6 +740,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(webView==null||!Consent.ok(this))return;
+        
         if(request==110) {
             String content=exportText;exportText=null;
             if(result!=RESULT_OK||data==null||data.getData()==null||content==null)return;

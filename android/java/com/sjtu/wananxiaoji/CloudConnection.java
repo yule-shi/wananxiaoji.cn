@@ -44,12 +44,16 @@ final class CloudConnection {
     }
     void close(){closed=true;handler.removeCallbacks(pending);}
     void queue(){
+        if(!Consent.has(activity,"cloud"))return;
+        
         if(closed)return;
         handler.removeCallbacks(pending);
         handler.postDelayed(pending,Math.max(1000,lastAttempt+31_000-System.currentTimeMillis()));
     }
 
     void sync(boolean manual){
+        if(!Consent.has(activity,"cloud"))return;
+        
         if(closed)return;
         if(!manual&&System.currentTimeMillis()-lastAttempt<30_000)return;
         JSONObject credentials;
@@ -134,6 +138,8 @@ final class CloudConnection {
     }
 
     void show(){
+        if(!Consent.ask(activity,"cloud",this::show))return;
+        
         String configured="";
         try{configured=secure.get("cloud");}catch(Exception ignored){}
         if(configured.isEmpty()){configure();return;}

@@ -12,8 +12,12 @@ final class CampusConnections {
     CampusConnections(Activity activity){this.activity=activity;}
     private TextView text(LinearLayout box,String text){TextView t=new TextView(activity);t.setText(text);t.setTextSize(13);t.setPadding(0,10,0,6);box.addView(t);return t;}
     private void button(LinearLayout box,String label,Runnable action){Button b=new Button(activity);b.setText(label);b.setAllCaps(false);b.setOnClickListener(v->action.run());box.addView(b);}
-    void login(String source){if(!CampusSync.valid(source))return;activity.startActivity(new Intent(activity,CampusLoginActivity.class).putExtra("source",source));}
+    void login(String source){
+        if(!Consent.ask(activity,"campus",()->login(source)))return;
+        if(!CampusSync.valid(source))return;activity.startActivity(new Intent(activity,CampusLoginActivity.class).putExtra("source",source));}
     void show(){
+        if(!Consent.ask(activity,"campus",this::show))return;
+        
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(24,0,24,18);
         text(box,"校本部 · 整学期课时用于建议，仅早八，在「今晚」提示明早有课，不放入待办。考试使用交我办「学在交大」，教务网保留为备用入口。场馆平台使用本人校园登录，学习通单独登录。首次读取后会显示实际返回的数量。登录态保存在本 App 内，不进入日程云备份。");
         JSONObject all=CampusSync.status(activity);
@@ -31,7 +35,7 @@ final class CampusConnections {
                 .setItems(new String[]{"早八 · 学在交大","我的考试 · 学在交大","场馆预约","学习通作业"},(d,n)->{CampusSync.stop(activity,CampusSync.SOURCES[n]);Toast.makeText(activity,"已停止同步，导入记录保留。",Toast.LENGTH_LONG).show();})
                 .setNegativeButton("取消",null).show());
         ScrollView scroll=new ScrollView(activity);scroll.addView(box);
-        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.8.0-cn").setView(scroll).setPositiveButton("关闭",null).show();
+        new AlertDialog.Builder(activity).setTitle("校园连接 · 1.8.1-cn").setView(scroll).setPositiveButton("关闭",null).show();
     }
     void term(){
         JSONObject current=CampusSync.term(activity);LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(28,0,28,12);

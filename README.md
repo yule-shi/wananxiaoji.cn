@@ -1,4 +1,4 @@
-# 晚安小记 · 国内版 1.8.0
+# 晚安小记 · 国内版 1.8.1
 
 ## 手机网页 1.8.1 · 校园体验 0.2
 
@@ -14,7 +14,11 @@
 
 ## 下载
 
-**最新版 1.8.0-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0-source.zip) · [SHA-256](downloads/1.8.0/SHA256SUMS.txt)
+**最新版 1.8.1-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.1/wanan-xiaoji-cn-1.8.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.1/wanan-xiaoji-cn-1.8.1-source.zip) · [SHA-256](downloads/1.8.1/SHA256SUMS.txt)
+
+[使用条款](android/assets/legal/terms.txt) · [隐私政策](android/assets/legal/privacy.txt)
+
+本轮限成年人试用。首次进入与旧版升级均需主动确认。小米、健康档案、校园、待办来源、用屏、云同步和主动建议分开授权。旧连接暂停，重新授权可能恢复原配置。可从「设置 → 使用条款与隐私」查看和撤回。撤回不删除历史记录或云端副本。请勿在公开反馈区留下私人资料。构建与自动化检查见 [验证记录](VERIFICATION.json)，未完成真机与实际账号验证。
 
 已安装同签名国内版的用户可直接覆盖安装。DeepSeek 主动建议默认关闭，开启后使用自己的 API Key，按个人账户计费。
 
@@ -23,6 +27,7 @@
 
 | 版本 | 主要更新 | 下载与校验 |
 | --- | --- | --- |
+| 1.8.0 | 今晚、日历和待办 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0-source.zip) · [SHA-256](downloads/1.8.0/SHA256SUMS.txt) |
 | 1.7.2 | 桌面日程、小礼物、长期记录 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.2/wanan-xiaoji-cn-1.7.2-source.zip) · [SHA-256](downloads/1.7.2/SHA256SUMS.txt) |
 | 1.7.1 | 场馆项目与场地号 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.1/wanan-xiaoji-cn-1.7.1-source.zip) · [SHA-256](downloads/1.7.1/SHA256SUMS.txt) |
 | 1.7.0 | 主动建议与任务排程 | [安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.7.0/wanan-xiaoji-cn-1.7.0-source.zip) · [SHA-256](downloads/1.7.0/SHA256SUMS.txt) |
@@ -106,7 +111,7 @@
 
 ## 安装
 
-应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.8.0-cn，versionCode 117，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
+应用 ID：`com.sjtu.wananxiaoji.cn`。版本 1.8.1-cn，versionCode 118，沿用国内版原发布签名，可直接覆盖更新并保留本机记录，无需先卸载。与最早的原版 `com.sjtu.wananxiaoji` 是不同应用。
 
 右上角齿轮 → 设置顶部「通知、小部件与数据」。可进入通知、日程小部件、小米、云端及「校园连接：早八／考试／预约／学习通」。品牌偏好选项不能代替数据连接。
 

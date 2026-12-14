@@ -15,6 +15,8 @@ public final class WidgetAction extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
     @Override public void onReceive(Context c,Intent i){
+        if(!Consent.ok(c))return;
+        
         SharedPreferences prefs=ReminderScheduler.data(c);
         String op=i.getAction(),token=i.getStringExtra("token"),stamp=i.getStringExtra("stamp");
         int wid=i.getIntExtra("widget",-1);

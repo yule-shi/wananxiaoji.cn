@@ -14,6 +14,8 @@ import android.widget.Toast;
 import org.json.JSONObject;
 final class NightUsage {
     static boolean granted(Context c){
+        if(!Consent.has(c,"screen"))return false;
+        
         if(Build.VERSION.SDK_INT<28)return false;
         try{
             AppOpsManager ops=c.getSystemService(AppOpsManager.class);

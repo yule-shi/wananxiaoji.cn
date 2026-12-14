@@ -17,6 +17,8 @@ public final class AgendaWidget extends AppWidgetProvider {
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids){for(int id:ids)update(c,manager,id);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager manager,int id,Bundle options){update(c,manager,id);}
     @Override public void onReceive(Context c,Intent i){
+        if(!Consent.ok(c)){updateAll(c);return;}
+        
         super.onReceive(c,i);
         if(PINNED.equals(i.getAction())&&AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,AgendaWidget.class)).length>0){
             updateAll(c);android.widget.Toast.makeText(c,"已添加晚安小记日程",android.widget.Toast.LENGTH_SHORT).show();
@@ -28,6 +30,13 @@ public final class AgendaWidget extends AppWidgetProvider {
         for(int id:m.getAppWidgetIds(new ComponentName(c,AgendaWidget.class)))update(c,m,id);
     }
     private static void update(Context c,AppWidgetManager m,int id){
+        if(!Consent.ok(c)){
+            RemoteViews locked=new RemoteViews(c.getPackageName(),android.R.layout.simple_list_item_1);
+            locked.setTextViewText(android.R.id.text1,"请打开晚安小记，确认隐私设置");
+            locked.setOnClickPendingIntent(android.R.id.text1,PendingIntent.getActivity(c,811,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+            m.updateAppWidget(id,locked);return;
+        }
+        
         long now=System.currentTimeMillis();ZoneId zone=CampusData.CN;
         List<JSONObject> items=ReminderPlan.agenda(ReminderScheduler.data(c).getString("records",""),now);
         RemoteViews views=new RemoteViews(c.getPackageName(),R.layout.widget_agenda);

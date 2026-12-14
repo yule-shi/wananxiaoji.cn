@@ -157,7 +157,7 @@ export function SleepAppShell({initialState,initialShowSplash}:any){
     {back("设置",close)}
     <section>{row("作息与提醒时间",()=>sub("times"),profile.windDownTime)}{row("收尾核对",()=>sub("permission"),permission?"已授权":"去授权")}{row("通知与提醒",()=>call("openNotifications"))}</section>
     <section>{row("使用偏好",()=>sub("profile"))}{row("数据来源",openLinks)}{row("日程小部件",()=>call("addAgendaWidget"))}{row("云端同步与换机",()=>call("openCloud"))}{row("主动建议",()=>call("openSupport"))}</section>
-    <section>{row("检查更新",()=>call("checkVersion"),"1.8.0")}</section>
+    <section>{row("使用条款与隐私",()=>call("openPrivacy"))}{row("检查更新",()=>call("checkVersion"),"1.8.1")}</section>
     </div>;
   if(page==="links")return <div className="stack settings180">{back("数据来源",close)}
      <section>{row("小米运动健康",()=>call("openXiaomi"))}{row("长期健康记录",()=>call("openHealthArchive"))}</section>
