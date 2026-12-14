@@ -20,30 +20,100 @@ final class PrivacyGate {
         if(n!=null)n.cancelAll();
         AgendaWidget.updateAll(c);
     }
+    // Same design tokens as web/src/quiet.css (quiet180 warm theme).
+    private static final int PAPER=0xfffaf9f6, INK=0xff202126, MUTED=0xff706f74,
+        ACCENT=0xff6656a5, RULE=0xffe5e4df, FIELD=0xfff0efeb;
     private static int dp(Activity a,int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}
-    private static TextView label(Activity a,String value,int size){
-        TextView v=new TextView(a);v.setText(value);v.setTextSize(size);v.setTextColor(0xff30332f);v.setLineSpacing(dp(a,3),1f);return v;
+    private static TextView label(Activity a,String value,int size,int color){
+        TextView v=new TextView(a);v.setText(value);v.setTextSize(size);v.setTextColor(color);
+        v.setLineSpacing(dp(a,3),1f);v.setIncludeFontPadding(true);return v;
     }
-    private static Button button(Activity a,String value){Button b=new Button(a);b.setText(value);b.setAllCaps(false);return b;}
+    private static LinearLayout column(Activity a){
+        LinearLayout v=new LinearLayout(a);v.setOrientation(LinearLayout.VERTICAL);return v;
+    }
+    private static android.graphics.drawable.GradientDrawable pill(int color,float radius){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);d.setCornerRadius(radius);return d;
+    }
+    private static void gap(Activity a,LinearLayout parent,int height){
+        parent.addView(new View(a),new LinearLayout.LayoutParams(-1,dp(a,height)));
+    }
+    private static void rule(Activity a,LinearLayout parent){
+        View v=new View(a);v.setBackgroundColor(RULE);parent.addView(v,new LinearLayout.LayoutParams(-1,Math.max(1,dp(a,1))));
+    }
+    private static TextView action(Activity a,String title,int color){
+        TextView t=label(a,title,15,color);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(a,48));
+        t.setPadding(dp(a,10),dp(a,9),dp(a,10),dp(a,9));t.setClickable(true);t.setFocusable(true);
+        return t;
+    }
+    private static void link(Activity a,LinearLayout parent,String title,Runnable open){
+        LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(a,54));
+        row.setPadding(0,dp(a,10),0,dp(a,10));row.setClickable(true);row.setFocusable(true);
+        TextView text=label(a,title,16,INK);row.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=label(a,"›",24,MUTED);row.addView(arrow);
+        row.setOnClickListener(v->open.run());parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+    }
     static void document(Activity a,String title,String content){
-        ScrollView scroll=new ScrollView(a);TextView t=label(a,content,15);int pad=dp(a,20);t.setPadding(pad,pad,pad,pad);scroll.addView(t);
-        new AlertDialog.Builder(a).setTitle(title).setView(scroll).setPositiveButton("返回",null).show();
+        final Dialog dialog=new Dialog(a,android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+        LinearLayout page=column(a);page.setBackgroundColor(PAPER);page.setFitsSystemWindows(true);
+        LinearLayout bar=new LinearLayout(a);bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(a,12),dp(a,4),dp(a,24),dp(a,4));
+        TextView back=action(a,"‹ 返回",ACCENT);back.setOnClickListener(v->dialog.dismiss());bar.addView(back);
+        TextView heading=label(a,title,18,INK);heading.setGravity(Gravity.CENTER);heading.setTypeface(null,Typeface.BOLD);
+        bar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));bar.addView(new View(a),new LinearLayout.LayoutParams(dp(a,52),1));page.addView(bar);
+        rule(a,page);
+        ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);
+        TextView text=label(a,content,15,INK);int pad=dp(a,24);text.setPadding(pad,pad,pad,pad);text.setTextIsSelectable(true);
+        scroll.addView(text);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        dialog.setContentView(page);dialog.show();
+        Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-1);w.setStatusBarColor(PAPER);w.setNavigationBarColor(PAPER);
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
     }
     static void show(Activity a,Runnable continueApp){
-        LinearLayout page=new LinearLayout(a);page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(0xfffaf9f5);page.setFitsSystemWindows(true);
-        int pad=dp(a,24);page.setPadding(pad,pad,pad,pad);
-        ScrollView scroll=new ScrollView(a);LinearLayout content=new LinearLayout(a);content.setOrientation(LinearLayout.VERTICAL);scroll.addView(content);
-        TextView title=label(a,"欢迎使用晚安小记",26);title.setTypeface(null,Typeface.BOLD);content.addView(title);
-        TextView summary=label(a,"开始之前，请阅读以下协议。基础记录主要保存在本机；健康信息、校园连接、云同步和AI属于需要另行选择的功能。拒绝非必要权限不会影响其他基础功能。当前为成年人测试版草案。",16);
-        summary.setPadding(0,dp(a,16),0,dp(a,12));content.addView(summary);
-        Button terms=button(a,"阅读《使用条款》");terms.setOnClickListener(v->document(a,"使用条款",TERMS));content.addView(terms);
-        Button privacy=button(a,"阅读《隐私政策》");privacy.setOnClickListener(v->document(a,"隐私政策",POLICY));content.addView(privacy);
-        page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        CheckBox checked=new CheckBox(a);checked.setText("我已阅读并同意基本服务的使用条款与隐私政策，且已满18周岁。");checked.setChecked(false);page.addView(checked);
-        Button agree=button(a,"同意并进入");agree.setEnabled(false);checked.setOnCheckedChangeListener((v,on)->agree.setEnabled(on));
-        agree.setOnClickListener(v->{if(!checked.isChecked())return;if(prefs(a).edit().putString("version",VERSION).putLong("acceptedAt",System.currentTimeMillis()).commit())continueApp.run();else Toast.makeText(a,"未能保存选择，请重试。",Toast.LENGTH_SHORT).show();});
-        page.addView(agree);
-        Button reject=button(a,"不同意，退出");reject.setOnClickListener(v->a.finishAndRemoveTask());page.addView(reject);a.setContentView(page);
+        Window window=a.getWindow();window.setStatusBarColor(PAPER);window.setNavigationBarColor(PAPER);
+        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        // A scrollable native screen: no WebView, no loading of records or connections.
+        ScrollView scroll=new ScrollView(a);scroll.setBackgroundColor(PAPER);scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);scroll.setFitsSystemWindows(true);
+        LinearLayout page=column(a);int pad=dp(a,24);page.setPadding(pad,dp(a,10),pad,dp(a,16));
+        TextView brand=label(a,"晚安小记",17,INK);brand.setTypeface(null,Typeface.BOLD);
+        page.addView(brand,new LinearLayout.LayoutParams(-1,-2));
+        // Reuses the exact fourth pet from pets.ts, converted to Android vector.
+        LinearLayout hero=column(a);hero.setGravity(Gravity.CENTER);hero.setPadding(0,dp(a,20),0,dp(a,18));
+        ImageView pet=new ImageView(a);pet.setImageResource(com.sjtu.wananxiaoji.cn.R.drawable.privacy_hedgehog);
+        pet.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        pet.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        hero.addView(pet,new LinearLayout.LayoutParams(dp(a,174),dp(a,126)));
+        gap(a,hero,12);
+        TextView title=label(a,"今晚，慢慢来。",27,INK);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        title.setGravity(Gravity.CENTER);hero.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        gap(a,hero,8);
+        TextView subtitle=label(a,"给一天留一点收尾的时间。",15,MUTED);subtitle.setGravity(Gravity.CENTER);
+        hero.addView(subtitle,new LinearLayout.LayoutParams(-1,-2));page.addView(hero,new LinearLayout.LayoutParams(-1,-2));
+        // No features or permissions are requested on this page.
+        page.addView(new View(a),new LinearLayout.LayoutParams(1,0,1));
+        TextView heading=label(a,"开始之前",17,INK);heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));page.addView(heading);
+        gap(a,page,5);
+        TextView summary=label(a,"你的作息和日程主要记录在本机。连接小米、校园服务、云端同步或 AI，由你决定。请先阅读以下协议。",14,MUTED);
+        page.addView(summary);gap(a,page,12);rule(a,page);
+        link(a,page,"使用条款",()->document(a,"使用条款",TERMS));rule(a,page);
+        link(a,page,"隐私政策",()->document(a,"隐私政策",POLICY));rule(a,page);
+        gap(a,page,12);
+        CheckBox checked=new CheckBox(a);checked.setText("我已阅读并同意基本服务的使用条款与隐私政策，且已满 18 周岁。");
+        checked.setTextColor(INK);checked.setTextSize(14);checked.setChecked(false);
+        checked.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));checked.setMinHeight(dp(a,48));
+        checked.setPadding(0,dp(a,3),0,dp(a,3));page.addView(checked,new LinearLayout.LayoutParams(-1,-2));
+        gap(a,page,13);
+        TextView agree=action(a,"同意并继续  →",0xffffffff);agree.setMinHeight(dp(a,55));agree.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        agree.setBackground(pill(INK,dp(a,40)));agree.setEnabled(false);agree.setAlpha(.42f);
+        checked.setOnCheckedChangeListener((v,on)->{agree.setEnabled(on);agree.setAlpha(on?1f:.42f);});
+        agree.setOnClickListener(v->{if(!checked.isChecked())return;
+            if(prefs(a).edit().putString("version",VERSION).putLong("acceptedAt",System.currentTimeMillis()).commit())continueApp.run();
+            else Toast.makeText(a,"未能保存选择，请重试。",Toast.LENGTH_SHORT).show();});
+        page.addView(agree,new LinearLayout.LayoutParams(-1,-2));
+        TextView reject=action(a,"不同意，退出",MUTED);reject.setOnClickListener(v->a.finishAndRemoveTask());page.addView(reject);
+        TextView note=label(a,"成年人测试版 · 协议草案",11,MUTED);note.setGravity(Gravity.CENTER);page.addView(note);
+        scroll.addView(page,new ScrollView.LayoutParams(-1,-2));a.setContentView(scroll);
     }
     static void settings(Activity a){
         new AlertDialog.Builder(a).setTitle("使用条款与隐私")
