@@ -1,5 +1,11 @@
 # 晚安小记 · 国内版 1.8.0
 
+## 同学试用请选校园版 0.1.0
+
+[手机直接试用](https://wanan-xiaoji-zz.tewksburyleason461.chatgpt.site/campus) · [安卓独立校测 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0-source.zip) · [二维码](downloads/campus-0.1.0/wanan-campus-qr.png) · [试用说明](campus/README.md) · [核对清单](campus/TESTING.md) · [SHA-256](downloads/campus-0.1.0/SHA256SUMS.txt)
+
+校测版与下方的日常安装包相互独立。无需交出校园账号，不在应用中登录学校，不自动提交反馈。可以只用虚构样例。请勿在 Issues 上传私人日历、订阅地址、口令或真实日程截图。
+
 ## 下载
 
 **最新版 1.8.0-cn**　[安卓 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/1.8.0/wanan-xiaoji-cn-1.8.0-source.zip) · [SHA-256](downloads/1.8.0/SHA256SUMS.txt)
