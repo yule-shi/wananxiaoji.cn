@@ -1,5 +1,11 @@
 # 晚安小记 · 国内版 1.8.1
 
+## 日常网页 1.8.3
+
+[打开新版](https://yule-shi.github.io/wananxiaoji.cn/?v=183) · [源码、离线页面、部署包和合成样例](downloads/web-1.8.3/)
+
+手机上在「待办 → 导入」选文件、粘贴文字或输入交大订阅链接。部分手机浏览器只显示相册，可直接从作业页复制标题和截止日期，也可以把已下载的 .ics 作为文本打开后粘贴原文。仅使用个人设备，不要将私人链接或日历贴到 Issues。未在小米浏览器真机验证。
+
 ## 日常网页 1.8.2
 
 [打开日常版](https://yule-shi.github.io/wananxiaoji.cn/?v=182) · [离线单文件](downloads/web-1.8.2/wanan.html) · [网页版源码、静态部署包与说明](downloads/web-1.8.2/) · [合成日历样例](downloads/web-1.8.2/wanan-ics-test.ics)

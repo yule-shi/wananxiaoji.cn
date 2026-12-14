@@ -1,0 +1,5 @@
+f7ebfe95a846ac8be83e00c1f9d9ee60f644d40dfc74ba0c1bb9b67c695ac86b  wanan-web-1.8.3-source.zip
+26064852f1f59132b6e1e788d299d549ff389ccfaa00d4c158231124582c70ec  wanan-web-1.8.3-static.zip
+ece5b348967764dc1c83207e4f14b79a998c2d8023d3959d89bace2d00d15cb5  wanan-campus.html
+6ab30cdae4dcb1ce111b4527b4a1492248247074caec5d3dcfe04a1a661b6de8  wanan.html
+ce6a47822e26b22456c5a4feb45388a8baddd0096177fd67d7bacec154192bf1  wanan-ics-test.ics
