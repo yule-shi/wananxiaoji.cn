@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dITmtBX3NLKavufTIiuFqKM7FEPz8aNua66xvJGKdio='; style-src 'unsafe-inline'; img-src data:; connect-src https://oc.sjtu.edu.cn; worker-src 'self'; base-uri 'none'; form-action 'none'"><title>晚安小记 · 校园体验</title><style>*{box-sizing:border-box} :root{--paper:#faf9f5;--ink:#202125;--accent:#6856aa;--hint:#656365;--line:#dfded9;--soft:#efeafa;--card:#fff;--pale:#f0efeb;color-scheme:light}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4lOMybT6sMEVFeGoTE0V7BWRNxNsDT9xrDg73MPqjq4='; style-src 'unsafe-inline'; img-src data:; connect-src https://oc.sjtu.edu.cn; worker-src 'self'; base-uri 'none'; form-action 'none'"><title>晚安小记 · 校园体验</title><style>*{box-sizing:border-box} :root{--paper:#faf9f5;--ink:#202125;--accent:#6856aa;--hint:#656365;--line:#dfded9;--soft:#efeafa;--card:#fff;--pale:#f0efeb;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--paper:#17181b;--ink:#faf9f5;--accent:#c5baff;--hint:#bcbac2;--line:#393941;--soft:#322e45;--card:#222328;--pale:#2b2b33;color-scheme:dark}}
 body{font:1rem/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
 main{width:min(100%,510px);margin:auto;padding:calc(12px + env(safe-area-inset-top)) clamp(17px,5.8vw,30px) calc(23px + env(safe-area-inset-bottom))}
@@ -24,21 +24,28 @@ sjtu-calendar summary,.pickCal sjtu-calendar summary{padding:9px 0;min-height:44
 'use strict';
 const direct=window.fetch.bind(window);
 function school(input){
- const match=/^(?:webcal|https):\/\/oc\.sjtu\.edu\.cn\/feeds\/calendars\/user_([A-Za-z0-9_-]{8,180})\.ics$/i.exec(input.trim());
+ const match=/^(?:webcal|https):\/\/oc\.sjtu\.edu\.cn\/feeds\/calendars\/user_([A-Za-z0-9_-]{6,180})\.ics$/i.exec(input.trim());
  return match?'https://oc.sjtu.edu.cn/feeds/calendars/user_'+match[1]+'.ics':null;
 }
 async function readLimit(response,limit){
- if(!response.ok||!response.body||Number(response.headers.get("Content-Length"))>limit)throw Error();
+ if(!response.ok)throw Error('status-'+response.status);
+ if(Number(response.headers.get('Content-Length'))>limit)throw Error('limit');
+ if(!response.body||!response.body.getReader){
+  const raw=await response.text();
+  if(raw.length>limit)throw Error('limit');
+  if(!raw.trimStart().startsWith('BEGIN:VCALENDAR'))throw Error('content');
+  return raw;
+ }
  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
  let raw='',count=0;
  try{
   for(;;){
    const {value,done}=await reader.read();if(done)break;
-   if((count+=value.byteLength)>limit)throw Error();
+   if((count+=value.byteLength)>limit)throw Error('limit');
    raw+=decoder.decode(value,{stream:true})
   }
   raw+=decoder.decode();
-  if(!raw.trimStart().startsWith("BEGIN:VCALENDAR"))throw Error();
+  if(!raw.trimStart().startsWith("BEGIN:VCALENDAR"))throw Error("content");
   return raw;
  }finally{reader.cancel().catch(()=>{})}
 }
@@ -72,10 +79,13 @@ class SjtuCalendar extends HTMLElement{
       message.textContent='';
       this.dispatchEvent(new CustomEvent('icalread',{detail:raw}));
     }
-   }catch{
+   }catch(e){
     if(!this.isConnected||this.controller!==ctl)return;
     this.retry=url;backup.hidden=false;
-    message.textContent='未能直接读取。可在学校下载后，回到这里选文件。浏览器可能会保留下载记录。';
+    const code=e?.message||'';
+    const why=ctl.signal.aborted?'学校响应超时。':code==='limit'?'日历超过本页大小限制。':code==='content'?'学校未返回日历文件，请检查登录及订阅地址。':
+      /^status-\d+$/.test(code)?'学校返回 HTTP '+code.slice(7)+'。':'无法直连学校，可能是浏览器跨站限制或网络问题。';
+    message.textContent=why+' 可点下方下载，再选文件。浏览器可能保留下载记录。';
     this.expiry=setTimeout(()=>{this.retry='';backup.hidden=true;message.textContent='链接已清除，需要时请重新粘贴。'},60000);
    }finally{clearTimeout(timeout);read.disabled=false;input.disabled=false}
   };

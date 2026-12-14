@@ -1,7 +1,7 @@
 const base=self.registration.scope;
 const prefix='wanan-static:'+base;
-const version=prefix+'1.8.1-4';
-const assets=['./','./app.js','./app.css','./app.webmanifest','./icon.png','./campus.html'].map(x=>new URL(x,base).href);
+const version=prefix+'1.8.2-1';
+const assets=['./','./app.js?v=182','./app.css?v=182','./app.webmanifest','./icon.png','./campus.html'].map(x=>new URL(x,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version);
  await Promise.all(assets.map(async url=>{
@@ -22,6 +22,7 @@ self.addEventListener('fetch',event=>{
  let canonical=req.url;
  if(path==='index.html')canonical=base;
  if(path==='campus')canonical=base+'campus.html';
+ if(path==='?v=182')canonical=base;
  if(!assets.includes(canonical))return;
  event.respondWith((async()=>{
   const hit=await (await caches.open(version)).match(canonical);
