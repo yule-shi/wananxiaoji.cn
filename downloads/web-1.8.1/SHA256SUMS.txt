@@ -1,0 +1,6 @@
+19541745f0f53ef7c4a7e51b52d477c2d5591f20d0f8ccf3de8814fea373de35  wanan-web-1.8.1-source.zip
+a47dffcce17d18579667bff4480a4aac21ff31d5e048fe594e60f6007f3bf483  wanan-web-1.8.1-static.zip
+7fec001e1366c7347caef112c9b109b016f155f4f51ff5a5c78061ec7324148e  wanan-daily-qr.png
+ccd7ff6db4c0915c3fbe2f802ba760374ef52d06caffd0220fa07a2ba45b57c3  wanan-campus-02-qr.png
+a7caab29a3e011bb7ca045b1f844d6da5ee31fd1b2d6ba4f56af8e75f56894f8  wanan.html
+64bad5662ad5cf708b591e9294d922270c94aeabe5a26eed6d4a789f4543fd50  wanan-campus.html

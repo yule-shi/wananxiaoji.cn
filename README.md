@@ -1,8 +1,14 @@
 # 晚安小记 · 国内版 1.8.0
 
-## 同学试用请选校园版 0.1.0
+## 手机网页 1.8.1 · 校园体验 0.2
 
-[手机直接试用](https://wanan-xiaoji-zz.tewksburyleason461.chatgpt.site/campus) · [安卓独立校测 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0-source.zip) · [二维码](downloads/campus-0.1.0/wanan-campus-qr.png) · [试用说明](campus/README.md) · [核对清单](campus/TESTING.md) · [SHA-256](downloads/campus-0.1.0/SHA256SUMS.txt)
+[日常版](https://yule-shi.github.io/wananxiaoji.cn/) · [校园体验版](https://yule-shi.github.io/wananxiaoji.cn/campus.html) · [日常版二维码](downloads/web-1.8.1/wanan-daily-qr.png) · [校园版二维码](downloads/web-1.8.1/wanan-campus-02-qr.png) · [源码、静态部署包与离线文件](downloads/web-1.8.1/)
+
+在 Canvas 左侧栏点「日历」，下滑到「日历订阅」，复制 ICS 链接并粘贴到导入页。链接可访问个人日历，请勿转发。若无法直接读取，可下载后选择本机文件。手机网页版与下方旧版安卓包独立更新，旧站点记录不会自动迁移。
+
+## 独立安卓校测版 0.1.0
+
+[安卓独立校测 APK](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0.apk) · [源码 ZIP](https://github.com/yule-shi/wananxiaoji.cn/raw/refs/heads/main/downloads/campus-0.1.0/wanan-campus-0.1.0-source.zip) · [校园体验二维码](downloads/web-1.8.1/wanan-campus-02-qr.png) · [试用说明](campus/README.md) · [核对清单](campus/TESTING.md) · [SHA-256](downloads/campus-0.1.0/SHA256SUMS.txt)
 
 校测版与下方的日常安装包相互独立。无需交出校园账号，不在应用中登录学校，不自动提交反馈。可以只用虚构样例。请勿在 Issues 上传私人日历、订阅地址、口令或真实日程截图。
 
