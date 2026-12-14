@@ -1,2 +1,0 @@
-6ae53685f83a4b43521a986e1ac158275b805c3eb8d617f640295d47fa6e7080  wanan-xiaoji-cn-1.6.3.apk
-572c5404a470da8f2f0f454f712b7ac9cdc5b60eb32e8496f0a926983aa36dfb  wanan-xiaoji-cn-1.6.3-source.zip

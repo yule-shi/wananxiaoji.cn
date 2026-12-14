@@ -1,3 +1,0 @@
-b07fc6e78704a90c649c23cb85f4cd7829b3e74b3fb06f5053391f97ad679cb8  wanan-campus-0.1.0.apk
-022844fb92dbf307b2807a4de23afee6489be0a0e009adbfcc2151f2bed479a3  wanan-campus-0.1.0-source.zip
-66510f75f98c74846ae26f5473bd5a27043338c0aaed163df988dc7dffc1e4f3  wanan-campus-qr.png
