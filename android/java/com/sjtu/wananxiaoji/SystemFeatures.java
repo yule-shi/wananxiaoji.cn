@@ -15,8 +15,8 @@ final class SystemFeatures {
     SystemFeatures(MainActivity activity){this.activity=activity;}
     void show(){
         new AlertDialog.Builder(activity).setTitle("晚安小记 · 1.8.0-cn")
-                .setItems(new String[]{"通知与提醒","添加日程小部件","小米睡眠自动同步","云端同步与换机","应用与后台设置","校园连接：早八／考试／预约／学习通","待办来源 · Canvas、日历、笔记","主动建议 · DeepSeek"},(d,n)->{
-                    if(n==0)reminders();if(n==1)pinWidget();if(n==2)activity.openXiaomi();if(n==3)activity.openCloud();if(n==4)appSettings();if(n==5)new CampusConnections(activity).show();if(n==6)new TodoConnections(activity).show();if(n==7)new SupportSettings(activity).show();
+                .setItems(new String[]{"通知与提醒","添加日程小部件","小米睡眠自动同步","云端同步与换机","应用与后台设置","校园连接：早八／考试／预约／学习通","待办来源 · Canvas、日历、笔记","主动建议 · DeepSeek","使用条款与隐私"},(d,n)->{
+                    if(n==0)reminders();if(n==1)pinWidget();if(n==2)activity.openXiaomi();if(n==3)activity.openCloud();if(n==4)appSettings();if(n==5)new CampusConnections(activity).show();if(n==6)new TodoConnections(activity).show();if(n==7)new SupportSettings(activity).show();if(n==8)PrivacyGate.settings(activity);
                 }).setNegativeButton("关闭",null).show();
     }
     private void launch(Intent intent){

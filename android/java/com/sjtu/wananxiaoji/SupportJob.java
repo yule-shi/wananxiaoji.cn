@@ -100,6 +100,7 @@ public final class SupportJob extends JobService {
         }
     }
     static void foreground(Context context,boolean force){
+        if(!PrivacyGate.accepted(context))return;
         Context c=context.getApplicationContext();if(!enabled(c))return;
         WORK.execute(()->{try{generate(c,scene(state(c).getJSONObject("profile"),System.currentTimeMillis()),force);}catch(Exception ignored){}});
     }
@@ -154,6 +155,7 @@ public final class SupportJob extends JobService {
         }catch(Exception ignored){}return alarms;
     }
     static void receive(Context c,String key){
+        if(!PrivacyGate.accepted(c))return;
         if(!enabled(c))return;
         try{
             String[] args=key.split(":");String s=args[1];long target=Long.parseLong(args[2]),now=System.currentTimeMillis();
@@ -210,6 +212,7 @@ public final class SupportJob extends JobService {
     }
     private Future<?> task;
     public boolean onStartJob(JobParameters p){
+        if(!PrivacyGate.accepted(this))return false;
         task=WORK.submit(()->{try{
             if("morning".equals(p.getExtras().getString("scene"))&&System.currentTimeMillis()<p.getExtras().getLong("target"))refreshSleep(getApplicationContext());
             if(System.currentTimeMillis()<p.getExtras().getLong("target"))

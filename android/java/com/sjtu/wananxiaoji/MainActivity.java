@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(!PrivacyGate.accepted(this)){PrivacyGate.pauseTasks(this);PrivacyGate.show(this,this::recreate);return;}
 
         if (savedInstanceState != null) {
             String savedUrl = savedInstanceState.getString(STATE_LAST_URL);
@@ -295,7 +296,7 @@ public class MainActivity extends Activity {
                 if (url != null && !pendingMainFrameError) {
                     showingOfflinePage = false;
                     offlineRetryTapCount = 0;
-                    CookieManager.getInstance().flush();
+                    if(PrivacyGate.accepted(this))CookieManager.getInstance().flush();
                     if(xiaomi!=null)xiaomi.sync(false);
                     if(cloud!=null)cloud.sync(false);
                 }
@@ -501,6 +502,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if(!PrivacyGate.accepted(this))return;
         ReminderScheduler.reschedule(this);
         AgendaWidget.updateAll(this);
         CampusSync.auto(this);
@@ -518,7 +520,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        CookieManager.getInstance().flush();
+        if(PrivacyGate.accepted(this))CookieManager.getInstance().flush();
         if (webView != null) {
             webView.onPause();
         }
@@ -527,7 +529,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        CookieManager.getInstance().flush();
+        if(PrivacyGate.accepted(this))CookieManager.getInstance().flush();
         super.onStop();
     }
 
@@ -591,7 +593,7 @@ public class MainActivity extends Activity {
     void openCloud(){cloud.show();}
 
     @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);setIntent(intent);new TodoConnections(this).shared(intent);pendingOpenPage=intent.getStringExtra("open-page");
+        super.onNewIntent(intent);setIntent(intent);if(!PrivacyGate.accepted(this))return;new TodoConnections(this).shared(intent);pendingOpenPage=intent.getStringExtra("open-page");
         if(webView!=null&&!showingOfflinePage)webView.evaluateJavascript("window.WananOpenPage&&window.WananOpenPage()",null);
     }
 
