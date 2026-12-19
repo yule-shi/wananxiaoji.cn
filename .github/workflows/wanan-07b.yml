@@ -1,0 +1,36 @@
+name: Wanan 07B unsigned Android
+on:
+  push:
+    branches: ['build/wanan-07b-unsigned']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Verify source and prepare Android 35
+        run: |
+          echo 'faa99d99c4f93eef08f4c1f2b7963412ec8f78ff8e6a424b624f6e162e188beb  candidate/Wanan-07B-source.zip' | sha256sum -c -
+          unzip -q candidate/Wanan-07B-source.zip -d "$RUNNER_TEMP/wanan"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Check and compile
+        run: |
+          cd "$RUNNER_TEMP/wanan"
+          bash build-07b.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wanan-07B-unsigned
+          path: ${{ runner.temp }}/wanan/out/*
+          if-no-files-found: error
+          retention-days: 5
