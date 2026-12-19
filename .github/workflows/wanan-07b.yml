@@ -23,11 +23,13 @@ jobs:
         run: |
           echo 'faa99d99c4f93eef08f4c1f2b7963412ec8f78ff8e6a424b624f6e162e188beb  candidate/Wanan-07B-source.zip' | sha256sum -c -
           unzip -q candidate/Wanan-07B-source.zip -d "$RUNNER_TEMP/wanan"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - name: Check and compile
         run: |
           cd "$RUNNER_TEMP/wanan"
           bash build-07b.sh
+          cat out/manifest-summary.txt out/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/Wanan-07B-unsigned.apk | grep '^package:'
       - uses: actions/upload-artifact@v4
         with:
           name: Wanan-07B-unsigned
