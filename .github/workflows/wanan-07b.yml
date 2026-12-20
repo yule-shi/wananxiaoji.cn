@@ -27,12 +27,19 @@ jobs:
       - name: Check and compile
         run: |
           cd "$RUNNER_TEMP/wanan"
+          sed -i 's/android:versionCode="128"/android:versionCode="129"/' work/android-app/android/AndroidManifest.xml
+          sed -i 's/getInt("versionCode")>128/getInt("versionCode")>129/' work/android-app/android/java/com/sjtu/wananxiaoji/MainActivity.java
+          sed -i "/manifest.get(ns+'versionCode')/s/'128'/'129'/" qa/resources.py
+          sed -i 's/Wanan-07B-unsigned/Wanan-07B-129-unsigned/g' build-07b.sh
+          grep -Fq 'getInt("versionCode")>129' work/android-app/android/java/com/sjtu/wananxiaoji/MainActivity.java
+          zip -qr "$RUNNER_TEMP/Wanan-07B-129-source.zip" .
           bash build-07b.sh
+          mv "$RUNNER_TEMP/Wanan-07B-129-source.zip" out/
           cat out/manifest-summary.txt out/SHA256SUMS
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/Wanan-07B-unsigned.apk | grep '^package:'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging out/Wanan-07B-129-unsigned.apk | grep "^package: .*versionCode='129' "
       - uses: actions/upload-artifact@v4
         with:
-          name: Wanan-07B-unsigned
+          name: Wanan-07B-129-unsigned
           path: ${{ runner.temp }}/wanan/out/*
           if-no-files-found: error
           retention-days: 5
