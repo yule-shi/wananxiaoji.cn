@@ -90,7 +90,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/testdeps/node_modules"
           export CHROME_BIN="$(which google-chrome)"
           export SDK="$ANDROID_HOME/platforms/android-35/android.jar"
-          sed 's/const javaEnv = compileJavaSyncCli(tmpDir);/const javaEnv = {clsDir:"\\/tmp\\/classes",jsonJar:"\\/tmp\\/json.jar",stubsJar:process.env.SDK};/' tests/card05-two-device-sync.cjs > tests/check130.cjs
+          sed 's|const javaEnv = compileJavaSyncCli(tmpDir);|const javaEnv = {clsDir:"/tmp/classes",jsonJar:"/tmp/json.jar",stubsJar:process.env.SDK};|' tests/card05-two-device-sync.cjs > tests/check130.cjs
           timeout 180 node tests/check130.cjs
   desktop:
     needs: android
