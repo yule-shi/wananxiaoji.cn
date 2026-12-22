@@ -1,0 +1,3279 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晚安小记 · 桌面小组件</title>
+<style>
+  :root, html[data-theme="warm"] {
+    --paper: #FAF8F2;
+    --card: #F2EFE6;
+    --hover: #EAE6DA;
+    --ink: #272622;
+    --sub: #6E6A61;
+    --mid: #8A867C;
+    --line: #E3DFD3;
+    --btn: #272622;
+    --btn-fg: #FAF8F2;
+    --shadow: rgba(39, 38, 34, 0.14);
+  }
+  html[data-theme="night"] {
+    --paper: #2B2A28;
+    --card: #353431;
+    --hover: #3F3D39;
+    --ink: #DFDBD2;
+    --sub: #B2ADA3;
+    --mid: #8E897F;
+    --line: #43413D;
+    --btn: #DFDBD2;
+    --btn-fg: #272622;
+    --shadow: rgba(0, 0, 0, 0.36);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--paper); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
+  .shell {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    background: var(--paper);
+  }
+  /* Top Header (Draggable) */
+  .hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 10px 12px 8px; border-bottom: 1px solid var(--line);
+    cursor: grab; flex: none;
+  }
+  .hdr:active { cursor: grabbing; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pet-box { width: 66px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .pet-box svg { width: 100%; height: 100%; display: block; }
+  .brand-txt { min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 5px; }
+  .brand-title { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+  .pin-tag {
+    font-size: 10px; padding: 1px 5px; border-radius: 99px;
+    background: var(--card); color: var(--sub); font-weight: 600; white-space: nowrap;
+  }
+  .pin-tag.top { background: var(--btn); color: var(--btn-fg); }
+  .sync-sub {
+    font-size: 10.5px; color: var(--sub); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+  }
+  .hdr-right { display: flex; align-items: center; gap: 3px; flex: none; }
+  .stock-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px; background: var(--card);
+    font-size: 11.5px; font-weight: 650; color: var(--ink); margin-right: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stock-pill svg { width: 12px; height: 12px; display: block; }
+  .icon-btn {
+    width: 27px; height: 27px; border-radius: 8px; border: none; background: transparent;
+    color: var(--sub); display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .icon-btn:hover { background: var(--card); color: var(--ink); }
+  .icon-btn.active { color: var(--ink); background: var(--card); }
+  .icon-btn.add-primary {
+    background: var(--btn); color: var(--btn-fg); border-radius: 999px;
+    width: 25px; height: 25px; margin-left: 2px;
+  }
+  .icon-btn.add-primary:hover { opacity: 0.9; }
+  .icon-btn svg { width: 15px; height: 15px; display: block; }
+
+  /* Main Todo Scroll Area */
+  .list-wrap {
+    flex: 1; overflow-y: auto; padding: 8px 10px 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .list-wrap::-webkit-scrollbar { width: 4px; }
+  .list-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+  .empty-box {
+    margin: auto 0; text-align: center; padding: 22px 14px; color: var(--sub); font-size: 12.5px; line-height: 1.6;
+  }
+  .empty-box b { color: var(--ink); display: block; margin-bottom: 4px; font-size: 13.5px; }
+
+  .row-card {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 8px 10px; border-radius: 11px; background: var(--card);
+    border: 1px solid transparent; transition: background 0.12s ease, border-color 0.12s ease;
+    cursor: pointer;
+  }
+  .row-card:hover { border-color: var(--line); background: var(--hover); }
+  .row-card.overdue-row { border-color: var(--line); }
+
+  .chk-btn {
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 1.6px solid var(--mid); background: var(--paper);
+    flex: none; margin-top: 2px; cursor: pointer; padding: 0;
+    display: grid; place-items: center; color: var(--btn-fg); font-size: 10px;
+  }
+  .chk-btn:hover { border-color: var(--ink); transform: scale(1.06); }
+  .chk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .row-body { flex: 1; min-width: 0; }
+  .row-title {
+    font-size: 13px; font-weight: 620; line-height: 1.38; color: var(--ink);
+    word-break: break-word;
+  }
+  .kind-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 650;
+    padding: 0 5px; border-radius: 5px; background: var(--paper);
+    border: 1px solid var(--line); color: var(--ink); margin-right: 4px; vertical-align: 0.5px;
+  }
+  .row-desc {
+    margin-top: 4px; padding: 4px 7px; border-radius: 7px; background: var(--paper);
+    font-size: 11.5px; line-height: 1.45; color: var(--sub);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    white-space: pre-line; user-select: text;
+  }
+  .row-desc.expanded { display: block; -webkit-line-clamp: unset; }
+  .row-note {
+    margin-top: 4px; display: flex; align-items: baseline; gap: 5px;
+    font-size: 11.5px; line-height: 1.42; color: var(--ink); white-space: pre-line;
+  }
+  .note-chip {
+    flex: none; font-size: 10px; font-weight: 650; padding: 0 5px;
+    border-radius: 5px; border: 1px solid var(--line); color: var(--sub); background: var(--paper);
+  }
+  .row-cont {
+    margin-top: 4px; display: flex; align-items: baseline; gap: 5px;
+    padding: 3px 7px; border-radius: 7px; border: 1px dashed var(--line); background: var(--paper);
+    font-size: 11.5px; line-height: 1.42; color: var(--ink);
+  }
+  .cont-chip {
+    flex: none; font-size: 10px; font-weight: 700; padding: 0 5px;
+    border-radius: 5px; background: var(--btn); color: var(--btn-fg);
+  }
+  details.done-fold {
+    margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 5px;
+  }
+  details.done-fold summary {
+    font-size: 11px; color: var(--sub); cursor: pointer; font-weight: 600; padding: 2px 4px;
+  }
+  .row-card.done-row { opacity: 0.74; }
+  .row-card.done-row .row-title { text-decoration: line-through; }
+  .chk-btn.checked { background: var(--btn); color: var(--btn-fg); border-color: var(--btn); font-size: 10px; }
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1.5px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .pill.plan { background: var(--btn); color: var(--btn-fg); }
+  .pill.ddl { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+  .pill.overdue { border-style: dashed; color: var(--sub); }
+  .pill.event { background: var(--paper); color: var(--ink); }
+
+  /* Bottom Toast / Footer Hint */
+  .undo-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px; background: var(--card); border-top: 1px solid var(--line);
+    font-size: 11.5px; color: var(--ink); flex: none;
+  }
+  .undo-bar button {
+    border: none; background: transparent; color: var(--ink);
+    font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 11.5px;
+  }
+  .foot-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 12px 6px; border-top: 1px solid var(--line);
+    font-size: 10.5px; color: var(--sub); flex: none;
+  }
+  .foot-btn {
+    border: none; background: transparent; color: var(--ink);
+    font-weight: 650; font-size: 10.5px; cursor: pointer; padding: 0;
+  }
+  .foot-btn:hover { text-decoration: underline; }
+
+  /* Overlay Drawer (Add / Edit / Cloud Sync Settings) */
+  .drawer {
+    position: absolute; inset: 1px; border-radius: 15px;
+    background: var(--paper); z-index: 20; display: flex; flex-direction: column;
+    padding: 11px 13px 12px; overflow-y: auto;
+  }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  .drawer-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .field-grp { margin-bottom: 8px; }
+  .field-lbl {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--sub); font-weight: 600; margin-bottom: 3px;
+  }
+  .text-link {
+    border: none; background: transparent; color: var(--sub);
+    font-size: 11px; cursor: pointer; padding: 0; text-decoration: underline;
+  }
+  input[type="text"], input[type="password"], input[type="date"], input[type="time"], textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--card); color: var(--ink); padding: 6px 9px;
+    font-size: 12.5px; font-family: inherit; outline: none; user-select: text;
+  }
+  input:focus, textarea:focus { border-color: var(--ink); }
+  textarea { resize: none; line-height: 1.45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+  }
+  .chip:hover { background: var(--hover); }
+  .btn-row { display: flex; gap: 7px; margin-top: 6px; }
+  .primary-btn {
+    flex: 1; height: 33px; border: none; border-radius: 999px;
+    background: var(--btn); color: var(--btn-fg); font-size: 12.5px;
+    font-weight: 650; cursor: pointer;
+  }
+  .danger-btn {
+    height: 33px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); color: var(--sub); font-size: 12px; cursor: pointer;
+  }
+  .danger-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .hint-p { font-size: 11px; line-height: 1.48; color: var(--sub); margin: 4px 0 8px; }
+  .chk-line {
+    display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink);
+    margin: 6px 0; cursor: pointer;
+  }
+  .status-box {
+    padding: 6px 9px; border-radius: 8px; background: var(--card);
+    font-size: 11.5px; color: var(--ink); margin-bottom: 8px; line-height: 1.45;
+  }
+  .code-row { display: flex; gap: 6px; align-items: center; }
+  .code-input {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+    font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px !important;
+  }
+  .gen-btn {
+    flex: none; height: 32px; padding: 0 10px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .gen-btn:hover { background: var(--hover); }
+  details.adv-box {
+    margin: 6px 0 4px; border-top: 1px dashed var(--line); padding-top: 6px;
+  }
+  details.adv-box summary {
+    font-size: 11px; color: var(--sub); cursor: pointer; list-style: none; font-weight: 600;
+  }
+  details.adv-box summary::-webkit-details-marker { display: none; }
+  details.adv-box[open] summary { margin-bottom: 6px; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="shell" id="appShell">
+  <header class="hdr" id="dragHeader">
+    <div class="brand">
+      <div class="pet-box" id="petBox"></div>
+      <div class="brand-txt">
+        <div class="brand-row">
+          <span class="brand-title">晚安小记</span>
+          <span class="pin-tag" id="pinBadge" title="按 Alt+Q 随时切换浮到最前 / 退回桌面">贴桌面</span>
+        </div>
+        <div class="sync-sub" id="syncSubtitle">本机待办 · 点右侧云朵连手机</div>
+      </div>
+    </div>
+    <div class="hdr-right" onmousedown="event.stopPropagation()">
+      <span class="stock-pill" id="stockBadge" title="完成一项待办 +1 颗松果"></span>
+      <button class="icon-btn" id="btnCloud" title="连接手机云同步 / Canvas 日历"></button>
+      <button class="icon-btn" id="btnPin" title="浮到最前 / 退回桌面 (Alt+Q)"></button>
+      <button class="icon-btn" id="btnTheme" title="切换日间 / 夜间色调"></button>
+      <button class="icon-btn add-primary" id="btnAdd" title="添加待办"></button>
+    </div>
+  </header>
+
+  <main class="list-wrap" id="todoList"></main>
+
+  <div class="undo-bar" id="undoBar" style="display:none">
+    <span id="undoText">已划掉 · 松果 +1</span>
+    <button type="button" id="btnUndo">撤回</button>
+  </div>
+
+  <footer class="foot-bar">
+    <span id="footCount">过时间未打勾的待办会一直留在顶部</span>
+    <button type="button" class="foot-btn" id="btnFootSync">连手机同步 ›</button>
+  </footer>
+
+  <!-- Editor / Add Drawer -->
+  <section class="drawer" id="editorDrawer" style="display:none" onmousedown="event.stopPropagation()">
+    <div class="drawer-head">
+      <h3 id="editorTitle">添加待办</h3>
+      <button class="icon-btn" id="btnCloseEditor" title="关闭">✕</button>
+    </div>
+    <div class="field-grp">
+      <div class="field-lbl"><span>名称</span></div>
+      <input type="text" id="fTitle" placeholder="事项名称…" maxlength="200">
+    </div>
+    <div class="field-grp" id="grpPlan">
+      <div class="field-lbl">
+        <span>做的时间</span>
+        <button type="button" class="text-link" id="btnClearPlan">清除</button>
+      </div>
+      <div class="presets">
+        <button type="button" class="chip" data-preset="tonight1930">今晚 19:30</button>
+        <button type="button" class="chip" data-preset="tonight2100">今晚 21:00</button>
+        <button type="button" class="chip" data-preset="tmr1000">明天 10:00</button>
+        <button type="button" class="chip" data-preset="tmr1430">明天 14:30</button>
+      </div>
+      <div class="grid2">
+        <input type="date" id="fPlanDate">
+        <input type="time" id="fPlanTime">
+      </div>
+      <div class="grid2" style="margin-top:8px;align-items:center">
+        <label for="fPlanEnd">结束时间（可选）</label>
+        <input type="time" id="fPlanEnd">
+        <button class="text-link" type="button" id="clearEnd">清除结束时间</button>
+        <span id="endHint" role="status"></span>
+      </div>
+    </div>
+    <div class="field-grp" id="grpDue">
+      <div class="field-lbl">
+        <span>截止时间（选填）</span>
+        <button type="button" class="text-link" id="btnClearDue">清除</button>
+      </div>
+      <div class="grid2">
+        <input type="date" id="fDueDate">
+        <input type="time" id="fDueTime">
+      </div>
+    </div>
+    <div class="field-grp" id="grpContinue" style="display:none">
+      <div class="field-lbl">
+        <span>明天接着做（挂在原任务上同步）</span>
+        <button type="button" class="text-link" id="btnClearContinue">撤回</button>
+      </div>
+      <input type="text" id="fContinueText" placeholder="记一句明天从哪接着做（不复制任务、不改截止）…" maxlength="160">
+    </div>
+    <div class="field-grp">
+      <div class="field-lbl"><span>备注</span></div>
+      <textarea id="fNote" rows="2" placeholder="随手记点备注…" maxlength="600"></textarea>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="danger-btn" id="btnDeleteItem" style="display:none">删除</button>
+      <button type="button" class="primary-btn" id="btnSaveItem">保存</button>
+    </div>
+  </section>
+
+  <!-- Cloud & Settings Drawer (2.0 Zero-3P Pairing Code E2EE) -->
+  <section class="drawer" id="cloudDrawer" style="display:none" onmousedown="event.stopPropagation()">
+    <div class="drawer-head">
+      <h3>连手机同步与桌面设置</h3>
+      <button class="icon-btn" id="btnCloseCloud" title="关闭">✕</button>
+    </div>
+    <div class="status-box" id="cloudStatusBox">免注册网盘！填入手机「设置 → 云端同步与换机」显示的同步口令（或点右侧随机生成后填到手机），即可双向加密同步。</div>
+    <div class="field-grp">
+      <div class="field-lbl">
+        <span>手机同步口令（端到端加密）</span>
+        <button type="button" class="text-link" id="btnOpenDownloadSite">官网更新 ↗</button>
+      </div>
+      <div class="code-row">
+        <input type="text" class="code-input" id="cSyncCode" placeholder="如 WN-7K4M-9P2X" maxlength="24">
+        <button type="button" class="gen-btn" id="btnGenSyncCode">生成口令</button>
+      </div>
+    </div>
+    <label class="chk-line">
+      <input type="checkbox" id="cAutoStart">
+      <span>开机自动启动桌面小组件</span>
+    </label>
+    <label class="chk-line">
+      <input type="checkbox" id="cLockPos">
+      <span>锁定桌面位置（防止误触拖动）</span>
+    </label>
+    <label class="chk-line">
+      <input type="checkbox" id="cSyncPersonalSleep" disabled>
+      <span>个人昵称、作息目标与睡眠体感日历暂不参与口令同步（双方授权撤回机制完成前固定为仅任务模式）</span>
+    </label>
+    <details class="adv-box" id="advCloudDetails">
+      <summary>高级选项：Canvas 日历链接或自定义云端 ▾</summary>
+      <div class="field-grp">
+        <div class="field-lbl"><span>交大 Canvas 日历订阅链接（选填）</span></div>
+        <input type="text" id="cIcsUrl" placeholder="粘贴 Canvas 日历订阅链接">
+      </div>
+      <div class="field-grp">
+        <div class="field-lbl"><span>自定义坚果云邮箱（选填，留空使用上方口令）</span></div>
+        <input type="text" id="cAccount" placeholder="仅自建同步时填写">
+      </div>
+      <div class="field-grp" style="margin-bottom:2px">
+        <div class="field-lbl"><span>自定义应用密码（选填）</span></div>
+        <input type="password" id="cPassword" placeholder="仅自建同步时填写">
+      </div>
+    </details>
+    <p class="hint-p">快捷键 <b>Alt + Q</b>：全屏看课件写题时按一下浮到最前看一眼/打勾，再按一下退回桌面壁纸层。</p>
+    <div class="btn-row">
+      <button type="button" class="primary-btn" id="btnSaveCloud">保存并立即同步</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(root){
+// Selected vector paths from the supplied Wanan 128. No app code.
+const sourceArt={
+  "side": "<path d=\"M24 82C49 73 47 40 86 31Q108 23 134 26L124 35Q153 36 168 57L153 55Q176 69 175 96L165 86Q163 119 135 129L140 119Q127 130 102 130Q66 130 49 106L24 88Z\" fill=\"var(--fur,#272622)\"/><path d=\"M25 84Q41 76 53 61Q67 43 86 54L85 78C119 61 143 87 127 105Q109 123 74 108Q47 100 25 84Z\" fill=\"var(--paper,#faf8f2)\"/><path d=\"M23 84Q48 100 73 109\" fill=\"none\" stroke=\"var(--fur,#272622)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/><circle cx=\"24\" cy=\"84\" r=\"7.4\" fill=\"var(--fur,#272622)\"/><g transform=\"translate(59 75) rotate(8)\"><path d=\"M-7 0Q0 7 7 0\" fill=\"none\" stroke=\"var(--fur,#272622)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"4.8\"/></g><path d=\"M84 79C76 52 108 42 106 65\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>",
+  "belly": "<path d=\"M25 79Q16 61 25 44L32 50Q34 35 52 25L54 34Q69 23 82 38L99 45L99 53Q114 50 123 62Q138 48 152 53Q170 56 173 78Q175 94 160 111L160 102Q151 124 124 130L129 121Q109 136 77 132L85 126Q53 127 34 106L45 109Q24 98 18 74Z\" fill=\"var(--fur,#272622)\"/><path d=\"M43 77Q42 50 64 44Q77 41 98 47L96 60C109 50 117 56 124 62Q146 58 153 77Q159 90 136 102Q75 128 43 77Z\" fill=\"var(--paper,#faf8f2)\"/><circle cx=\"97\" cy=\"45\" r=\"7.4\" fill=\"var(--fur,#272622)\"/><g transform=\"translate(73 64) rotate(-30)\"><path d=\"M-7 0Q0 7 7 0\" fill=\"none\" stroke=\"var(--fur,#272622)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"4.8\"/></g><path d=\"M56 49C35 35 29 65 47 68\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>",
+  "awake": "<g transform=\"translate(0 0) rotate(0) scale(1)\"><g class=\"breathe\"><path d=\"M-86 -54C-61 -59 -47 -116 32 -110L21 -102Q55 -105 76 -76L62 -80Q87 -59 82 -32L75 -41Q75 -11 42 -10H-4L-85 -51Z\" fill=\"var(--fur,#272622)\"/></g><path d=\"M-87 -53C-61 -58 -59 -102 -22 -84Q-9 -97 0 -82Q-17 -82 -12 -65Q26 -75 39 -51Q56 -14 6 -15L-51 -29Z\" fill=\"var(--paper,#faf8f2)\"/><path d=\"M-86 -54C-61 -59 -60 -87 -36 -88M-85 -53Q-60 -32 -29 -27\" fill=\"none\" stroke=\"var(--fur,#272622)\" stroke-width=\"3.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"-86\" cy=\"-53\" rx=\"7.6\" ry=\"7.6\" fill=\"var(--fur,#272622)\"/><g class=\"watereye\"><g class=\"awakeEye\" opacity=\"1\"><ellipse cx=\"-46\" cy=\"-65\" rx=\"5.25\" ry=\"6.3\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"-47.75\" cy=\"-67\" rx=\"1.65\" ry=\"1.65\" fill=\"var(--paper,#faf8f2)\"/></g></g><g transform=\"translate(-5 -71) rotate(0) scale(1)\"><path d=\"M-9 7Q-13 -11 2 -11Q14 -10 12 1Z\" fill=\"var(--fur,#272622)\"/><path d=\"M-12 6C-17 -19 16 -21 14 0\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g><ellipse cx=\"-43\" cy=\"-31\" rx=\"9\" ry=\"8\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"-24\" cy=\"-31\" rx=\"9\" ry=\"8\" fill=\"var(--fur,#272622)\"/>",
+  "lamp": "<path d=\"M68 56L99 65L218 148H45Z\" fill=\"var(--faint,#eeebe3)\"/><path d=\"M42 143V78Q42 34 85 34\" fill=\"none\" stroke=\"var(--ink,#272622)\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"42\" cy=\"73\" rx=\"5\" ry=\"5\" fill=\"var(--ink,#272622)\"/><g transform=\"translate(85 57) rotate(23) scale(1)\"><path d=\"M-31 3Q-22 -31 0 -25Q21 -26 30 3Z\" fill=\"var(--ink,#272622)\"/><path d=\"M-30 3H30M0 -25V-30\" fill=\"none\" stroke=\"var(--ink,#272622)\" stroke-width=\"4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"0\" cy=\"5\" rx=\"7\" ry=\"7\" fill=\"var(--ink,#272622)\"/></g><path d=\"M28 145H60\" fill=\"none\" stroke=\"var(--ink,#272622)\" stroke-width=\"8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M66 42V86\" fill=\"none\" stroke=\"var(--ink,#272622)\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"66\" cy=\"87\" rx=\"3.1\" ry=\"3.1\" fill=\"var(--ink,#272622)\"/>",
+  "give": "<path d=\"M-62 -44Q-66 -65 -51 -76L-60 -75Q-43 -106 9 -104L1 -98Q38 -101 57 -74L47 -77Q72 -52 57 -24L55 -34Q46 -8 0 -8Q-48 -9 -57 -42L-62 -32Z\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"-28\" cy=\"-77\" rx=\"11\" ry=\"11\" fill=\"var(--paper,#faf8f2)\"/><ellipse cx=\"-28\" cy=\"-75\" rx=\"8\" ry=\"8\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"28\" cy=\"-77\" rx=\"11\" ry=\"11\" fill=\"var(--paper,#faf8f2)\"/><ellipse cx=\"28\" cy=\"-75\" rx=\"8\" ry=\"8\" fill=\"var(--fur,#272622)\"/><path d=\"M0 -76C-29 -97 -64 -49 -36 -31Q0 -7 36 -31C62 -49 29 -97 0 -76Z\" fill=\"var(--paper,#faf8f2)\"/><ellipse cx=\"-16\" cy=\"-65\" rx=\"4\" ry=\"5\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"-17\" cy=\"-67\" rx=\"1.3\" ry=\"1.3\" fill=\"var(--paper,#faf8f2)\"/><ellipse cx=\"16\" cy=\"-65\" rx=\"4\" ry=\"5\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"15\" cy=\"-67\" rx=\"1.3\" ry=\"1.3\" fill=\"var(--paper,#faf8f2)\"/><ellipse cx=\"0\" cy=\"-58\" rx=\"5.3\" ry=\"4.5\" fill=\"var(--fur,#272622)\"/><g transform=\"translate(0 -30) rotate(0) scale(1)\"><g transform=\"translate(0 0) rotate(0) scale(1.04)\"><path d=\"M-3 12L-2 -17H2L4 12Z\" fill=\"var(--ink,#272622)\"/><g transform=\"translate(0 -12) rotate(0) scale(1.08)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(-5 -7) rotate(-28) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(5 -7) rotate(28) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 -5) rotate(0) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(-8 1) rotate(-35) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(8 1) rotate(35) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 3) rotate(0) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(-6 8) rotate(-28) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(6 8) rotate(28) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 11) rotate(0) scale(1)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></g></g><g transform=\"translate(0 -31) rotate(0) scale(1)\"><ellipse cx=\"-17\" cy=\"0\" rx=\"7\" ry=\"8\" fill=\"var(--fur,#272622)\"/><ellipse cx=\"17\" cy=\"0\" rx=\"7\" ry=\"8\" fill=\"var(--fur,#272622)\"/></g>",
+  "pine": "<path d=\"M-3 12L-2 -17H2L4 12Z\" fill=\"var(--ink,#272622)\"/><g transform=\"translate(0 -12) rotate(0) scale(1.08)\"><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"var(--ink,#272622)\"/><path d=\"M0 6L-4 2Q-7 -2 -4 -6L0 -7L4 -6Q7 -2 4 2Z\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"1.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-2 -3L0 -4L2 -3\" fill=\"none\" stroke=\"var(--paper,#faf8f2)\" stroke-width=\"0.86\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(-5 -7) rotate(-28) "
+};
+// Wanan / Leaves. Geometry is local to a 340 x 186 stage. No timers, random numbers or device state.
+function buildGrowth(A) {
+ const marks=[1,7,14,30,100], modes=['awake','give','lamp','sleep'];
+ const nests=['leaf','fold','pocket','crescent','pine'],sleep=['curl','side','stretch','belly','star'];
+ const palette={
+  light:['#faf8f2','#282723','#837f75','#e9e5db','#282723','#d4cfc3','#f2efe7'],
+  dark:['#292825','#e3dfd6','#a39e94','#383733','#d8d3c9','#67645e','#343330']
+ };
+ const [p,i,m,f,h,l,t]=['paper','ink','mid','faint','fur','leaf','soft'].map(x=>'var(--'+x+')');
+ const group=(tr,s)=>'<g transform="'+tr+'">'+s+'</g>';
+ const g=(x,y,s,z=1,r=0)=>group('translate('+x+' '+y+') rotate('+r+') scale('+z+')',s);
+ const blob=(d,c=h)=>'<path d="'+d+'" fill="'+c+'"/>';
+ const stroke=(d,w=3,c=i,fill='none')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+c+'" stroke-width="'+w+'"/>';
+ const oval=(x,y,rx,ry=rx,c=h)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'"/>';
+ const eye=(x,y,r=0,open=false)=>g(x,y,open?oval(0,0,5.25,6.3)+oval(-1.7,-2,1.7,1.7,p):stroke('M-7 0 Q0 7.4 7 0',4.8,h),1,r);
+ const ear=(x,y,r=0)=>g(x,y,stroke('M-13 6 C-18 -18 14 -21 13 0',5,p,h),1,r);
+ const zz=(x,y,s=1)=>g(x,y,group('rotate(-12)',stroke('M-5.5 -5.5h11L-5.5 5.5H5.5',4.1,m))+g(19,-17,stroke('M-8 -8h16L-8 8H8',5.1,m),1,10),s);
+ // Five different resting silhouettes. Head, ear, short muzzle and quills keep the original proportions.
+ function curl(open) {
+  return blob('M103 120 C123 102 104 57 158 39 Q180 31 202 36 L192 43 Q219 41 236 67 L225 64 Q245 83 234 111 L229 102 Q223 132 201 141 L207 131 Q188 150 150 143 Q125 141 103 123Z')+
+   blob('M103 121 Q119 111 124 94 Q131 69 154 74 L165 93 C189 64 219 89 204 111 C195 124 170 142 103 121Z',p)+
+   stroke('M103 121Q133 137 163 132',4,h)+oval(103,121,7.35)+eye(136,105,-15,open)+ear(165,85,13)+
+   (open?'':zz(234,40,.82))
+ }
+ function side(open) {
+  const s=open?A.side.replace(/<g transform="translate\(59 75\)[\s\S]*?<\/g>/,eye(59,75,0,true)):A.side;
+  return g(73,18,s)+(open?'':zz(234,48,.88))
+ }
+ function stretch(open){
+  return blob('M73 116 C111 91 120 53 208 54 L196 63 Q231 57 252 83 L239 79 Q265 93 264 119 L256 109 Q256 144 210 146 L122 142 L73 122Z')+
+   blob('M74 121 C99 106 118 77 146 85 L150 97 C182 79 211 93 213 120 C209 142 144 145 75 120Z',p)+
+   stroke('M74 119Q102 134 132 133',3.9,h)+oval(73,119,7.5)+eye(112,108,4,open)+ear(150,92,-7)+
+   blob('M112 132 C108 122 128 116 132 133 Q133 140 122 140Z M136 131 C133 120 154 114 156 131 L156 143 L134 141Z')+
+   (open?'':zz(245,59,.94))
+ }
+ function belly(){
+  return g(71,15,A.belly.replace('C109 50 117 56 124 62Q146 58 153 77','Q105 52 113 59 Q115 65 124 66 Q147 56 153 77')+
+    blob('M84 116 Q84 89 97 84 C106 80 111 87 106 92 Q99 99 101 115Z')+
+    blob('M153 105 Q127 94 132 86 C136 80 144 84 156 91Z'))+zz(201,45,.9)
+ }
+ // A long cheek on the rolled leaf, tiny front paws just over the rim.
+ function doze(){
+  return blob('M83 105 Q110 89 119 68 Q141 31 211 42 L200 50 Q226 49 249 71 L237 69 Q263 85 261 112 L253 103 Q256 132 225 143 L235 134 Q203 152 129 143 Q94 136 83 105Z')+
+   blob('M83 106 Q102 100 120 80 Q134 65 152 78 L159 92 Q176 81 193 91 Q204 99 200 111 Q196 134 154 137 Q107 136 83 106Z',p)+
+   stroke('M83 106 Q105 128 128 130',4,h)+oval(83,106,7.25)+eye(119,103,16)+ear(154,85,16)+
+   blob('M122 130 Q116 119 130 117 Q142 116 140 132Z M143 132 Q139 116 151 118 Q163 120 160 136Z')+zz(212,29,.82)
+ }
+ function star(open,tree){
+  return blob('M77 74 Q74 53 92 38 L95 49 Q110 30 139 39 L155 42 L156 54 Q169 54 175 63 Q198 64 212 54 Q236 39 249 60 Q272 78 262 106 L257 98 Q257 120 229 134 L236 123 Q218 144 164 146 L178 137 Q132 146 106 126 L118 126 Q86 122 75 98 L84 102 Q68 82 69 65Z')+
+   blob('M94 78 Q92 48 117 44 Q132 40 155 45 L153 61 Q163 55 174 65 Q193 72 213 60 C242 50 256 80 234 98 Q202 123 157 116 Q107 112 94 78Z',p)+
+   oval(155,42,7.4)+eye(125,65,-28)+ear(97,62,-58)+
+   blob('M133 120 Q135 98 150 92 C160 89 164 98 156 102 Q151 106 151 120Z')+
+   blob('M237 97 Q213 98 211 85 C213 78 224 83 245 83Z')+zz(tree?176:188,tree?44:40,.87)
+ }
+ // A leaf has one outer contour and one vein. Foliage behind the animal never crosses its face.
+ function leaf(d,v,fill=p,col=i,weight=3) {
+   return stroke(d,weight,col,fill)+(v?stroke(v,1.95,col):'')
+ }
+ function bed(k,mini,tree,day) {
+  let back='',front='';
+  const shadow=[91,105,116,124,129][k];
+  const y=[154,155,157,159,159][k];
+  back+=g(170,y,blob('M-'+shadow+' 1 Q-48 -4 0 -3 Q59 -4 '+shadow+' 1 Q15 3 -'+shadow+' 1Z',l))
+  if(k===0){
+   front+=leaf('M83 131 C118 142 188 127 243 152 C198 155 115 165 83 131Z','M111 143 Q162 151 213 149',p,i,2.9)+stroke('M237 151 Q247 153 255 148',2.6);
+  }
+  if(k===1) {
+   front+=leaf('M152 151 C180 117 228 137 263 113 Q257 160 152 151Z','M177 150 Q215 145 240 130 M222 139l9 -11')+
+     leaf('M182 153 C161 122 115 142 80 116 Q86 156 182 153Z','M166 151 Q124 146 100 132 M127 143l-8 -9');
+  }
+  if(k>=2){
+   if(k===4&&!tree){
+      back+=g(10,2,stroke('M221 126 Q275 100 291 32',3.2,m)+
+      stroke('M267 86Q274 76 271 54 M267 86 Q280 80 303 77 M276 68 Q282 56 278 37 M276 68 L301 49 M285 49 L304 34 M287 51L283 27',2.7,m)+
+      stroke('M266 91L267 68 M265 90L286 65 M276 71 L275 45 M285 49 L299 24 M271 80 L309 63 M263 94 L293 90 M285 49L301 41 M268 85L292 74 M277 65L290 45 M277 68L303 61 M272 74L282 46 M285 50L289 18 M270 80L269 50',2.1,m)+
+      oval(280,31,4,4,l)+oval(303,52,5,5,l));
+      back+=oval(62,48,3,3,m)+oval(95,31,2.6,2.6,m)+oval(274,20,2.5,2.5,m)
+    }
+   if(k>=3)back+=leaf('M151 144 C100 154 59 119 64 80 Q77 93 112 96 Q132 102 151 144Z','M80 102 Q86 111 95 117',f,m,2.4);
+   if(k>=3)back+=leaf('M184 146 C206 102 259 102 276 68 C281 106 259 148 184 146Z','M257 101Q248 121 226 129',f,m,2.5);
+   if(k===2)back+=leaf('M227 146C241 127 266 116 272 91Q283 134 227 146Z','',l,m,2.3);
+   front+=blob('M70 132 C94 155 247 141 272 126 C251 165 101 171 70 132Z',l);
+   if(k===2){
+    front+=leaf('M147 155 C175 124 236 141 279 105 Q276 164 147 155Z','M176 151 Q234 146 257 127 M237 139l5 -7',t)+
+     leaf('M188 155 C151 116 102 151 63 124 C75 155 125 157 188 155Z','M160 151 Q111 149 87 138 M110 145l-9 -7');
+   }else{
+    front+=leaf('M129 152 C159 114 232 155 284 91 Q271 169 129 152Z','M196 148 Q242 143 261 121 M234 139l7 -8',t,i,3.2)+
+     leaf('M203 154 C170 123 101 155 53 92 Q58 164 203 154Z','M167 151 Q107 148 75 120 M111 141l-10 -11',p,i,3.3);
+     if(tree&&day>=90&&day<100)front+=leaf('M82 145 Q133 155 159 139 Q170 148 196 152 Q130 167 82 145Z','M134 151 Q164 148 190 152',f,i,2.7);
+     if(k===4) front+=leaf('M113 154 C151 153 187 124 230 145 Q202 164 113 154Z','M147 153 Q181 145 207 146',f,i,2.8);
+   }
+  }
+  if(mini) {
+    const reduce=s=>s.replace(/<path [^>]*stroke-width="1.95"[^>]*\/>/g,'').replace(/stroke-width="2.([3456])"/g,'stroke-width="3"');
+    front=reduce(front); back=reduce(back);
+  }
+  return {back,front}
+ }
+ // This artwork is on the same canvas as the nest. No network, date reads or timers.
+function pine(day,mini,night,season){
+ const d=Number(day)||1;
+ const stage=d<7?0:d<30?1:d<90?2:d<180?3:d<365?4:5;
+ const b=night?'#9f998d':'#817d70', pale=night?'#636157':'#b6b09f',dark=night?'#b6b0a4':'#736f62';
+ const snow=season==='snow'&&stage>=3;
+ const dot=(x,y,s=1)=>oval(x,y,s,s,pale);
+ const ground=blob('M68 233 Q157 227 271 230 Q310 230 364 232 Q309 235 248 234 Q178 233 68 233Z',l);
+ const sprig=(x,y,angle,scale=1)=>g(x,y,stroke('M0 1 Q-2 -11 1 -25 M0 -3 Q-12 -6 -19 -18 M0 -4 Q11 -6 19 -18 M0 -11 L-8 -24 M0 -10 L11 -24',mini?3.5:2.6,b),scale,angle);
+ // Each folded fan is a cluster of pine needles. The gaps are cuts in the silhouette.
+ function fan(x,y,s,angle,color=b,facing=1){
+  const shape='M-53 1 Q-48 -15 -28 -20 L-32 -14 Q-18 -31 -4 -32 L-6 -26 Q2 -34 16 -31 Q22 -28 25 -23 L22 -27 Q41 -25 46 -10 L40 -12 Q49 -8 52 0 Q19 -3 3 3 Q-11 -2 -53 1Z';
+  const vein='M-30 -6 Q-16 -8 -1 2 Q-7 -12 -13 -17 M1 2 Q5 -10 14 -17 M3 2 Q12 -8 28 -9';
+  const cap='M-47 -6 Q-45 -18 -29 -20 Q-21 -30 -4 -30 Q7 -36 19 -27 Q36 -28 44 -10 Q41 -7 33 -11 Q28 -16 15 -13 Q5 -11 -4 -14 Q-18 -18 -24 -12 Q-30 -8 -36 -10 Q-42 -7 -47 -6Z';
+  return g(x,y,group('scale('+facing+' 1)',blob(shape,color)+(mini?'':stroke(vein,1.7,p))+(snow?stroke(cap,1.7,color,night?'#e1dbcf':p):'')),s,angle);
+ }
+ function branch(d,w=3.3,c=dark){return stroke(d,mini?w*1.13:w,c)}
+ function shoot(x,y,z,a){
+  return g(x,y,stroke('M0 0Q2 -11 -2 -22',3.1,b)+blob('M0 -7 Q-15 -10 -17 -21Q-4 -22 0 -7 M0 -13 Q3 -26 16 -27Q15 -14 0 -13',b),z,a)
+ }
+ let v='';
+ if(stage===1)v=shoot(299,230,.85,10);
+ if(stage===2){
+  v=branch('M304 232 Q310 209 302 190 L307 165 M305 208 Q291 201 291 192 M305 196 Q321 190 325 181')+sprig(292,196,-40,.66)+sprig(325,182,46,.72)+sprig(305,173,-5,.92)+sprig(307,211,72,.6)+fan(307,165,.35,-4,b)+fan(329,182,.32,-18,pale)+fan(292,191,.31,14,pale);
+ }
+ if(stage===3){
+  v=blob('M301 232 Q312 188 304 170 Q298 155 305 119 L300 103 Q292 147 296 171 Q305 192 290 232Z',dark)+
+   branch('M300 166 Q306 147 336 143 M313 151 Q320 145 322 134 M301 141 Q277 135 264 118 M302 130 Q303 109 296 92 M299 201 Q326 195 332 171',3.4)+
+   fan(268,117,.48,12,pale)+fan(335,143,.6,-12,b,-1)+fan(326,180,.42,-15,pale)+fan(295,96,.77,-6,b)+
+   sprig(329,142,16,.6);
+ }
+ if(stage===4){
+  v=blob('M288 231 Q317 180 298 142 Q288 123 291 106 Q291 81 266 62 Q294 75 298 103 Q299 113 306 128 Q316 149 315 175 Q317 212 303 231Z',dark)+
+   branch('M293 111 Q262 106 242 92 M259 101 L251 83 M294 107 Q324 95 323 78 M309 146 Q331 137 344 108 M326 132 L322 117 M311 181 Q339 174 348 156 M282 80 Q257 64 231 68',4)+
+   fan(342,115,.63,-12,b,-1)+fan(334,162,.52,-15,pale)+fan(247,90,.69,9,pale)+fan(318,81,.7,-5,pale,-1)+fan(224,68,.74,1)+fan(263,57,1.06,-4,b,-1);
+ }
+ if(stage===5){
+  // An off-centre, inclined crown. The light under the long branch belongs to the animal.
+  v=blob('M283 231 Q301 209 305 177 Q310 147 294 125 Q277 105 273 87 Q269 74 255 65 Q236 54 217 56 Q239 47 261 60 Q279 69 284 85 Q291 103 310 121 Q328 142 323 178 Q319 204 311 221 L324 232 Q307 229 300 232Z',dark)+
+   branch('M311 157 Q329 136 350 128 Q360 124 362 114 M337 134 Q348 122 343 108 M285 99 Q308 88 312 66 M300 91 L333 83 M270 79 Q246 70 217 79 Q192 86 168 71 M220 78 Q207 72 204 63 M254 63 Q233 38 200 48 Q171 54 148 60 M214 47 L184 39 M264 68 Q264 44 250 35',4.2)+
+   branch('M317 178Q330 177 341 162 M312 187Q328 187 351 178',3.2)+
+   fan(348,122,.64,-12,pale,-1)+fan(341,168,.56,-12,b)+
+   fan(328,87,.86,-7,pale,-1)+fan(299,65,.75,3,b)+
+   fan(191,75,.86,4,pale)+fan(145,60,.84,0,b)+fan(201,47,1.05,-6,b,-1)+fan(259,48,.88,5,pale)+
+   (mini?'':branch('M306 208 Q318 174 312 152 M298 118 L310 134',1.8,night?'#484640':p));
+ }
+ if(stage===2)v=g(14,0,v);
+ const moon=night&&stage>=2?g(74,73,blob('M3 -15 A15 15 0 1 0 16 4 A13 13 0 0 1 3 -15Z',b),mini?.96:.81,-8)+dot(85,50,1.9)+dot(54,93,1.55):'';
+ const dust=!snow?'':dot(54,133,2.2)+dot(100,30,2.2)+dot(361,65,2.7)+dot(79,116,2.1)+dot(109,85,1.4)+dot(333,198,2.6)+dot(279,132,2);
+ const feet=stage>=3?branch('M303 231 Q322 230 334 232 M286 230 Q294 232 301 231',2.5,pale):'';
+ return '<g data-layer="tree" data-growth="'+stage+'">'+ground+v+feet+moon+dust+'</g>'
+}
+
+ // This part lives inside buildGrowth. All positions are in the original 340 × 186 space.
+// Rendering is stateless. "ordinary" and "large" describe the few visible objects, not an account balance.
+const clamp=x=>Math.min(1,Math.max(0,Number(x)||0));
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const mix=(a,b,u)=>a+(b-a)*u;
+const tag=(name,s)=>'<g data-part="'+name+'">'+s+'</g>';
+const sceneBase=A.give.slice(0,A.give.indexOf('<ellipse cx="-16"'));
+function nut(x,y,size,angle,grade='ordinary'){
+  // Four overlapping rows. The lighter outline separates the scales from the dark paws.
+  return tag(grade==='large'?'large-cone':'cone',g(x,y,
+   stroke('M-3 -15Q-3 -20 1 -20 Q4 -19 4 -15 C11 -13 14 -5 14 2 Q14 12 0 19 Q-14 12 -14 2 C-14 -6 -10 -12 -3 -15Z',2.4,p,h)+
+   stroke('M-10 -7 Q-6 -13 0 -7 Q6 -13 10 -7 M-14 0 Q-10 -6 -6 -1 Q0 -8 6 -1 Q10 -6 14 0 M-12 7 Q-6 1 0 8 Q6 1 12 7 M-7 14 Q0 8 7 14',2.18,p),size,angle));
+}
+// The cached cones always stay near the front of the animal. Looking left is the anchor.
+function positions(k,big=0){
+ const x=[117,112,106,111,112][k],floor=[154,155,157,158,158][k], z=clamp(big);
+ return [[x-z*24,floor-24+8*z,1.16-.2*z,-15-22*z],[x-29-z*14,floor-17+3*z,.94-.12*z,-59],[x+10,floor-26,1.44,14]]
+}
+function cache(k,stash,travel=0,slide=0){
+ const nr=Math.max(0,Math.min(2,Math.trunc(Number(stash?.ordinary)||0))),big=!!stash?.large;
+ const loc=positions(k,big?1:travel);
+ let s='';
+ const hide=Math.max(slide,big?1:travel);
+ if(nr>1&&hide<.997)s+=nut(loc[1][0]+hide*9,loc[1][1]+hide*6,loc[1][2]*(1-hide),loc[1][3]);
+ if(nr)s+=nut(...loc[0].map((v,j)=>mix(v,loc[1][j],slide)));
+ if(big)s+=nut(...loc[2],'large');
+ return tag('stored',s)
+}
+function foldLeaf(k,t,mini,nudge){
+ const a=clamp(t),y=[153,154,156,157,157][k],press=smooth(nudge);
+ const x=mix([75,62,56,54,54][k],[98,83,73,82,85][k],press);
+ const tip=mix(y-(6+34*a),[110,118,116,111,113][k],press),lift=y-tip;
+ // Hinged front edge shares its stem with the lower leaf. Cover only the cone's lower scales.
+ const d='M'+x+' '+tip+' C'+(x+31)+' '+(tip+lift*.58)+' 123 '+(y-16-17*a)+' 156 '+(y-1)+' C120 '+(y+3)+' '+(x+16)+' '+(y+2)+' '+x+' '+tip+'Z';
+ const vein=mini?'':'M'+(x+16)+' '+(tip+lift*.48)+' Q97 '+(y-4-5*a)+' 136 '+(y-3);
+ return tag('leaf-fold',leaf(d,vein,p,i,mini?3.1:2.75))
+}
+function settle(k,angle,closedEyes,mini){
+ const turns=[5,8,5,9,9];
+ // Rotate about the shoulder. The paws remain planted at the leaf edge.
+ const body=A.awake.slice(0,A.awake.indexOf('<ellipse cx="-43"'));
+ const paws=A.awake.slice(body.length);
+ let face=body;
+ if(closedEyes>0){
+   const blink=clamp(closedEyes);
+   const start=body.indexOf('<g class="watereye">'),end=body.indexOf('<g transform="translate(-5 ');
+   face=body.slice(0,start)+(blink>.82?eye(-46,-65,-8):group('translate(-46 -65) scale(1 '+(1-blink)+')',oval(0,0,5.25,6.3)+oval(-1.75,-2,1.65,1.65,p)))+body.slice(end);
+ }
+ const sniff=group('rotate('+(-angle*turns[k])+' 18 -31)',face)+paws;
+ if(k===0)return g(180,149,sniff,.93,2);
+ if(k===2)return g(166,149,sniff,1.04,-3);
+ return g([170,170,166,172,173][k],[150,151,149,145,147][k],sniff,[1,1,1.04,1.04,1.01][k],[0,0,0,2,2][k])
+}
+function receivePet(k,event,stash,mini){
+ const u=clamp(event.progress),big=event.kind==='large',size=big?1.53:1.20;
+ const lift=smooth(u/.15),tilt=smooth((u-.43)/.18),relax=smooth((u-.68)/.14),roll=clamp((u-.61)/.21);
+ const faceX=170-19*tilt+5*relax, base=[152,149,150,146,146][k];
+ const faceY=base+5*(1-lift)+7*tilt-4*relax;
+ const nod=-4.2*tilt+1*relax;
+ const squint=1-.9*Math.max(0,1-Math.abs((u-.34)/.044));
+ const eyes=[-1,1].map(sign=>group('translate('+(sign*16)+' '+(-65+1.6*tilt)+') scale(1 '+squint+')',oval(0,0,4.35,5.25)+oval(-1.3,-1.9,1.47,1.47,p))).join('');
+ const head=g(faceX,faceY,sceneBase+eyes+oval(0,-58,5.3,4.5),1.18,nod);
+ const gripX=170-27*tilt,gripY=base-(big?29:34)+9*(1-lift)+(big?7:13)*tilt;
+ const loc=positions(k,big||stash.large?1:0), dest=loc[big?2:0];
+ const angle=mix(6-8*lift-8*tilt,dest[3],roll);
+ const rx=mix(gripX,dest[0],1-(1-roll)**1.6);
+ const gravity=roll<.5?2.9*roll*roll:.725+.275*smooth((roll-.5)*2);
+ const ry=mix(gripY,dest[1],gravity);
+ const coneArt=nut(rx,ry,mix(size,dest[2],smooth(roll)),angle,big?'large':'ordinary');
+ // Closed strokes attach low on the chest. Neither forepaw floats free of the body.
+ const claws=[-1,1].map(sign=>{
+    const grabY=gripY+1+sign*2, edgeX=gripX+sign*(big?21.5:16.7);
+    const ax=faceX+sign*36, ay=faceY-15,release=smooth((u-.59)/.10);
+    const ex=mix(edgeX,faceX+sign*22,release),ey=mix(grabY,faceY-18,release);
+    const outer=sign*10;
+    const d='M'+(ax+outer*.5)+' '+(ay-9)+' Q'+(ax+outer*.3)+' '+(ey-9)+' '+ex+' '+(ey-9)+' C'+(ex-12*sign)+' '+(ey-9)+' '+(ex-11*sign)+' '+(ey+9)+' '+ex+' '+(ey+10)+' Q'+ax+' '+(ay+7)+' '+(ax+outer*.5)+' '+(ay-9)+'Z';
+    return tag(sign===-1?'paw-left':'paw-right',blob(d,h));
+ }).join('');
+ return {head,hands:tag('grip',u<.62?coneArt+claws:claws+coneArt)}
+}
+
+// Timed gestures in the same coordinate system as the original face. No timers or account writes here.
+const eveningMs=7200;
+function eveningKeys(progress) {
+ const s=clamp(progress)*eveningMs/1000;
+ const t=(a,b)=>smooth((s-a)/(b-a));
+ const pulse=(a,b,c,d)=>t(a,b)-t(c,d);
+ return {
+  phase:s<.42?'watch':s<2.62?'yawn':s<4.18?'gather':s<5.9?'cover':s<6.72?'pat':'settled',
+  lift:pulse(.40,1.23,1.78,2.58),mouth:pulse(.65,1.39,1.62,2.32),
+  blink:clamp(pulse(.42,.83,2.22,2.63)+pulse(4.94,5.12,5.20,5.39)+pulse(6.1,6.34,6.5,6.93)),
+  reach:t(2.68,3.37),roll:t(3.37,4.13),grasp:t(4.13,4.62),up:t(4.62,5.20),over:t(5.20,5.77),
+  release:t(5.76,6.04),pat:t(6.04,6.42),rest:t(6.42,7.12)
+ };
+}
+function eveningArt(k,progress,stash,mini){
+ const v=eveningKeys(progress),{lift:y,mouth:o,reach:r,roll:u,grasp:c,up:a,over:b,release:q,pat:j,rest:w}=v;
+ const count=Math.min(2,Math.max(0,Math.trunc(Number(stash.ordinary)||0)));
+ const extra=[6,3,0,0,0][k], ground=[153,154,156,157,157][k];
+ const lean= r-c;
+ // Contact points. Before the push, the muzzle travels around the outside scale.
+ const noseX=([100,84,74,84,88][k])+10*y;
+ const startY=[97,98,98,87,91][k];
+ const pushX=extra+(count>=2?61:76)+(count>=2?16:21)*u;
+ const pushY=ground-(count===1?43:40)-3*u;
+ const tipX=extra+121-19*a-48*b;
+ const tuckLow=(k===0?16:k===2?9:0)*w;
+ const tipY=ground-31-43*a+31*b+6*q+5*j+tuckLow;
+ const follow=(first,after)=>mix(first,after,c);
+ let x=follow(mix(noseX,pushX,r),tipX+2);
+ let ny=follow(mix(startY-34*y,pushY,r)-13*Math.sin(Math.PI*r),tipY-7)-14*Math.sin(Math.PI*c);
+ x+=18*q+34*j-14*w;
+ ny+=-19*q-2*j-3*w-tuckLow;
+ // Local spine stays anchored to the bed while the cheek, ear and muzzle turn independently.
+ const ox=[184,170,162,170,174][k],oy=startY+53;
+ let nx=x-ox,sy=ny-oy;
+ const dx=nx+86, dy=sy+53;
+ const cheekX=nx+40-.21*dx-4*y+3*lean,cheekY=sy-12+10*y-.44*Math.max(0,dy)-3*b+1*lean;
+ const earX=-5+dx*.52,earY=-71+dy*.29-4*b;
+ const backX=dx*.37,backY=dy*.40;
+ const P=(x,y)=>x+' '+y;
+ // The lower jaw hinges below the cheek. The open mouth follows the lifted snout.
+ const jawX=nx+14+3*o,jawY=sy+9+29*o;
+ const cornerX=nx+34+7*o,cornerY=sy+17+1*o;
+ const lowerM=' Q'+P(nx+28,sy+15+24*o)+' '+P(cornerX-3,cornerY+4*o)+' Q'+P(cornerX+2,cornerY+1*o)+' '+P(cornerX-2,cornerY-2*o)+' Q'+P(nx+13,sy+9+2*o)+' '+P(nx,sy);
+ const mouth='M'+P(jawX,jawY)+lowerM;
+ const headTop='M'+P(nx,sy)+' C'+P(nx+25,sy-4+12*y)+' '+P(-59+backX,-116+backY*1.4)+' '+P(32+backX,-110+backY)+
+   ' l-11 8 Q'+P(57+backX,-105+backY)+' 76 -76 L62 -80 Q87 -59 82 -32 L75 -41 Q75 -11 42 -10 H-4 Q'+P(nx+45,sy+36+20*o)+' '+P(jawX,jawY);
+ const chin='M'+P(jawX,jawY)+' Q'+P(nx+30,sy+22+26*o)+' '+P(-29+dx*.53,-27+dy*.4);
+ const face='M'+P(nx,sy)+' C'+P(nx+24,sy-4+9*y)+' '+P(-59+dx*.69,-102+dy*.66)+' '+P(-22+dx*.52,-84+dy*.5)+
+   ' Q'+P(earX-4,earY-26)+' '+P(earX+5,earY-11)+' Q'+P(earX-12,earY-11)+' '+P(earX-7,earY+6)+
+   ' Q'+P(26+dx*.30,-75+dy*.34)+' 39 -51 Q56 -14 6 -15 Q'+P(-15+dx*.58,-14+dy*.4)+' '+P(-29+dx*.53,-27+dy*.4)+
+   ' Q'+P(nx+30,sy+22+26*o)+' '+P(jawX,jawY)+lowerM+'Z';
+ const upper='M'+P(nx,sy)+' C'+P(nx+25,sy-5+10*y)+' '+P(-60+dx*.76,-87+dy*.78)+' '+P(-36+dx*.65,-88+dy*.65);
+ let body=blob(headTop+lowerM+'Z')+blob(face,p)+stroke(upper,3.2,h)+stroke(chin,3.6,h)+(o>.01?stroke(mouth,3.8,h):stroke('M'+P(nx,sy)+' L'+P(jawX,jawY),3.6,h));
+ if(o>.02){
+  const tongue='M'+P(jawX,jawY)+' C'+P(jawX-6*o,jawY-12*o)+' '+P(cornerX-12,cornerY+5*o)+' '+P(cornerX-6,cornerY+3*o)+' Q'+P(cornerX-9,cornerY+18*o)+' '+P(jawX,jawY)+'Z';
+  body+=tag('tongue',stroke(tongue,2.55,h,m));
+ }
+ body+=oval(nx,sy,7.7)+ear(earX,earY,15*y-6*lean);
+ const blink=v.blink;
+ const eyelid=blink>.72?stroke('M-7 -1Q0 6 7 -1',4.5,h):group('scale(1 '+(1-blink)+')',oval(0,0,5.25,6.3)+oval(-1.75,-2,1.65,1.65,p));
+ body+=g(cheekX,cheekY,eyelid,1,23*y-12*lean);
+ const frontPaw=ox-43-12*lean-2*y, pawY=oy-31+10*r-5*w;
+ const paws=oval(frontPaw+19,pawY,9,8)+oval(frontPaw,pawY-1.9*y,9,8);
+ const pet=tag('bedtime-'+v.phase,g(ox,oy,body)+paws);
+ const shift=smooth((u-.16)/.84);
+ const cone=(cx,base,z,angle)=>nut(extra+cx,ground-base,z,angle);
+ let nuts='';
+ if(count>1)nuts+=cone(71+22*u,19+4*u+1.8*Math.sin(Math.PI*u),.99,-52+66*u);
+ if(count)nuts+=cone(count>1?106+18*shift:95+23*u,24+4*(count>1?shift:u),1.16,-21+36*(count>1?shift:u));
+ // This leaf is flat to begin with. Its base stays planted as the tip is picked up and pulled over.
+ const root=extra+196, bottom=ground-3;
+ const loft=a-b;
+ const tx=tipX, ty=tipY, hx=extra+145-34*a-9*b;
+ const hy=ground-28-46*a+9*b+8*q+4*j-2*w+tuckLow*1.52;
+ const drape='M'+P(tx,ty)+' C'+P(tx+16,ty-3-7*a)+' '+P(hx+3,hy-9*b)+' '+P(hx+27,hy+3*b)+
+   ' Q'+P(root-12,hy+4+15*loft)+' '+P(root,bottom)+
+   ' C'+P(root-34,bottom+5)+' '+P(tx+26,bottom+9-8*loft)+' '+P(tx,ty)+'Z';
+ const ax=mix(tx,root,.49),ay=mix(ty,bottom,.48)+4*loft;
+ const vein='M'+P(tx+12,ty+6)+' Q'+P(ax-4,ay+4)+' '+P(root-12,bottom-2)+
+    (mini||b<.28?'':' M'+P(ax-10,ay-1)+' l'+P(-11*b,-12*b)+' M'+P(ax+10,ay+5)+' l'+P(-13*b,5*b));
+ const cover=tag('leaf-fold',leaf(drape,vein,f,i,mini?3.35:2.9));
+ const touch=progress<1?tag('snout',oval(x,ny,7.7)):''; 
+ return {pet,front:tag('stored',nuts)+cover+touch,phase:v.phase}
+}
+
+ function art(k,mode,mini,opts) {
+  const sleeping=mode==='sleep',lit=mode==='lamp',giving=mode==='give';
+  const {back,front}=bed(k,mini,opts.tree,opts.day);
+  const e=sleeping?null:opts.receive;
+  const stash=opts.stash||{ordinary:0,large:false};
+  const u=clamp(e?.progress),large=e?.kind==='large',sniff=u>.815;
+  const disk=e&&smooth((u-.58)/.23),move=sniff?1:disk||0;
+  const pose=!!opts.softSleep&&k>=3?side:opts.tree&&opts.day>=90&&opts.day<100?doze:[curl,side,stretch,belly,star][k];
+  const has=!!(stash.ordinary||stash.large||e);
+  const settleProgress=lit||sleeping||e?0:clamp(opts.tidy);
+  const nudge=lit||sleeping||e?0:clamp(opts.nudge);
+  const bend=sniff?Math.sin(Math.PI*(u-.815)/.185):0;
+  const angle=Math.max(bend,nudge,.72*settleProgress+.42*Math.sin(Math.PI*settleProgress));
+  const blink=sniff?Math.max(0,1-Math.abs(u-.913)*32):nudge>.88?(nudge-.88)/.12:0;
+  const motion=e&&!sniff?receivePet(k,e,stash,mini):null;
+  
+  const pet=motion?motion.head:sleeping?pose(false,opts.tree):lit&&!sniff?stretch(true):giving?receivePet(k,{kind:'ordinary',progress:.27},stash,mini).head:settle(k,angle,blink,mini);
+  const cached=sniff?{ordinary:(Number(stash.ordinary)||0)+Number(!large),large:stash.large||large}:stash;
+  const objects=cache(k,cached,large?move:0,e&&!large&&!sniff?move:0);
+  const gesture=motion?motion.hands:giving?receivePet(k,{kind:'ordinary',progress:.27},stash,mini).hands:'';
+  const tucked=sleeping?1:settleProgress;
+  const habit=[0,.06,.18,.20,.25][k];
+  const depth=lit ? 0.08 : mix(habit,1,tucked)+.32*angle;
+  const fold=(has||tucked>0)?foldLeaf(k,depth,mini,nudge):'';
+  let layers='<g data-layer="nest-back">'+back+'</g><g data-layer="pet">'+pet+'</g><g data-layer="nest-front">'+front+objects+gesture+fold+'</g>';
+  if(opts.bedtime!=null&&!lit&&!e&&!giving){
+   const night=eveningArt(k,sleeping?1:opts.bedtime,stash,mini);
+   layers='<g data-layer="nest-back">'+back+'</g><g data-layer="pet">'+(sleeping?pet:night.pet)+'</g><g data-layer="nest-front">'+front+night.front+'</g>';
+  }
+  if(lit)layers='<g data-layer="lamp">'+A.lamp+'</g>'+g(65,23,layers,.83);
+  if(opts.tree){
+   const d=Math.max(1,Number(opts.day)||1);
+   const off=[26,19,12,1,0,0][d>=365?5:d>=180?4:d>=90?3:d>=30?2:d>=7?1:0];
+   const night=opts.theme==='dark'||(opts.theme==null&&(sleeping||lit));
+   const branch=pine(d,mini,night,opts.season);
+   const pets=lit?g(2,72,layers,.97):g(off,73,layers);
+   layers=branch+pets;
+  }
+  return layers
+ }
+ function resolve(opt={}){
+  const day=Math.min(999999,Math.max(1,Math.floor(Number(opt.day)||1)));
+  const k=marks.filter(x=>x<=day).length-1;
+  const phase=({morning:'awake',day:'awake',evening:'awake',night:'sleep'})[opt.phase];
+  const mode=opt.lamp?'lamp':opt.give?'give':modes.includes(opt.mode)?opt.mode:modes.includes(phase)?phase:'sleep';
+  const theme=['light','dark'].includes(opt.theme)?opt.theme:(mode==='sleep'||mode==='lamp')?'dark':'light';
+  return {day,k,level:marks[k],mode,theme,bed:nests[k],pose:mode==='sleep'?(opt.softSleep&&k>=3?'side':opt.tree&&day>=90&&day<100?'doze':sleep[k]):mode,mini:!!opt.mini}
+ }
+ function render(opt={}){
+  const a=resolve(opt);
+  const colors=palette[a.theme],colorsByName={};
+  ['paper','ink','mid','faint','fur','leaf','soft'].forEach((key,j)=>colorsByName[key]=colors[j]);
+  const active=opt.receive&&a.mode!=='sleep'&&clamp(opt.receive.progress)<=.815;
+  const vb=opt.tree?(a.mini?'2 2 390 249':'0 0 400 260'):a.mini?(a.mode==='lamp'?'8 6 320 170':'13 4 317 176'):'0 0 340 186';
+  const body=art(a.k,a.mode,a.mini,opt).replace(/var\(--([a-z]+)(?:,[^)]+)?\)/g,(_,key)=>colorsByName[key]);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" fill="'+colors[1]+'" stroke-linecap="round" stroke-linejoin="round" data-stage="'+a.level+'" data-pose="'+(active?'give':a.pose)+'" data-bed="'+a.bed+'" role="img" aria-label="'+['叶片','双叶','软窝','月牙窝','松枝窝'][a.k]+'上'+(active?'捧着松果':a.mode==='sleep'?(a.pose==='side'?'侧睡':['蜷着','侧睡','趴睡','仰睡','舒展入睡'][a.k]):({awake:'醒着',give:'捧着松果',lamp:'留灯陪读'})[a.mode])+'的小刺猬">'+body+'</svg>'
+ }
+ return Object.freeze({render,resolve,eveningKeys,eveningMs,marks:Object.freeze(marks),modes:Object.freeze(modes)});
+}
+
+const api=buildGrowth(sourceArt); if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WananNest=api;
+})(globalThis);
+;
+(() => {
+  const LEGACY_ROOT_ENDPOINT = "https://dav.jianguoyun.com/dav/wanan-xiaoji-state-v1.json";
+  const PRIMARY_FOLDER = "https://dav.jianguoyun.com/dav/wanan-xiaoji/";
+  const DEFAULT_ENDPOINT = "https://dav.jianguoyun.com/dav/wanan-xiaoji/wanan-xiaoji-state-v1.json";
+  const FALLBACK_ENDPOINT = "https://dav.jianguoyun.com/dav/%E6%88%91%E7%9A%84%E5%9D%9A%E6%9E%9C%E4%BA%91/wanan-xiaoji-state-v1.json";
+
+  // Authentic Leaf03 Warm-Monochrome SVGs
+  const SVG_AWAKE = `<svg viewBox="0 0 210 120" xmlns="http://www.w3.org/2000/svg"><g transform="translate(105 106) scale(0.86)"><path d="M-86 -54C-61 -59 -47 -116 32 -110L21 -102Q55 -105 76 -76L62 -80Q87 -59 82 -32L75 -41Q75 -11 42 -10H-4L-85 -51Z" fill="var(--ink)"/><path d="M-87 -53C-61 -58 -59 -102 -22 -84Q-9 -97 0 -82Q-17 -82 -12 -65Q26 -75 39 -51Q56 -14 6 -15L-51 -29Z" fill="var(--paper)"/><path d="M-86 -54C-61 -59 -60 -87 -36 -88M-85 -53Q-60 -32 -29 -27" fill="none" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-86" cy="-53" r="7.6" fill="var(--ink)"/><ellipse cx="-46" cy="-65" rx="5.25" ry="6.3" fill="var(--ink)"/><circle cx="-47.7" cy="-67" r="1.7" fill="var(--paper)"/><g transform="translate(-5 -71)"><path d="M-9 7Q-13 -11 2 -11Q14 -10 12 1Z" fill="var(--ink)"/><path d="M-12 6C-17 -19 16 -21 14 0" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="-43" cy="-31" rx="9" ry="8" fill="var(--ink)"/><ellipse cx="-24" cy="-31" rx="9" ry="8" fill="var(--ink)"/><path d="M-95 0Q-78 -4 -36 -3H58Q85 -3 98 0Z" fill="var(--mid)"/><path d="M-8 0Q13 -27 48 -24Q77 -23 88 -33Q81 8 20 1Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 0C9 -36 -45 -18 -85 -38Q-80 7 21 0Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+
+  const SVG_SIDE = `<svg viewBox="0 0 210 125" xmlns="http://www.w3.org/2000/svg"><g transform="translate(106 109) scale(0.84)"><g transform="translate(-100 -132)"><path d="M24 82C49 73 47 40 86 31Q108 23 134 26L124 35Q153 36 168 57L153 55Q176 69 175 96L165 86Q163 119 135 129L140 119Q127 130 102 130Q66 130 49 106L24 88Z" fill="var(--ink)"/><path d="M25 84Q41 76 53 61Q67 43 86 54L85 78C119 61 143 87 127 105Q109 123 74 108Q47 100 25 84Z" fill="var(--paper)"/><path d="M23 84Q48 100 73 109" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="84" r="7.5" fill="var(--ink)"/><g transform="translate(59 75) rotate(8)"><path d="M-7 0Q0 7 7 0" fill="none" stroke="var(--ink)" stroke-width="4.8" stroke-linecap="round"/></g><path d="M84 79C76 52 108 42 106 65" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/></g><path d="M-92 0Q-75 -4 -34 -3H54Q78 -3 92 0Z" fill="var(--mid)"/><path d="M-8 0Q13 -27 48 -24Q77 -23 88 -33Q81 8 20 1Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.2"/><path d="M21 0C9 -36 -45 -18 -85 -38Q-80 7 21 0Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.4"/></g></svg>`;
+
+  const ICO_CONE = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L8.5 7.5L12 10L15.5 7.5L12 3Z" fill="currentColor"/><path d="M7 12L12 8.5L17 12L12 15.5L7 12Z" fill="currentColor"/><path d="M8 17.5L12 14.5L16 17.5L12 21L8 17.5Z" fill="currentColor"/></svg>`;
+  const ICO_SYNC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>`;
+  const ICO_CLOUD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 18 11a3.5 3.5 0 0 1-.5 8Z"/></svg>`;
+  const ICO_PIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M8 3h8l-1.5 6 3 3v2H6.5v-2l3-3L8 3Z"/></svg>`;
+  const ICO_MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.8A8.5 8.5 0 0 1 9.2 3.6a8.5 8.5 0 1 0 11.2 11.2Z"/></svg>`;
+  const ICO_SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+  const ICO_PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+
+    document.getElementById("btnCloud").innerHTML = ICO_CLOUD;
+  document.getElementById("btnPin").innerHTML = ICO_PIN;
+  document.getElementById("btnAdd").innerHTML = ICO_PLUS;
+
+  function createEmptyCompatibleState() {
+    const today = shanghaiDateStr();
+    return {
+      profile: {
+        displayName: "同学",
+        windDownTime: "23:00",
+        targetBedtime: "23:30",
+        wakeTimeTarget: "07:30",
+        wearableBrand: "xiaomi_band",
+        navScheme: "dots",
+        theme: "warm",
+        themeMode: "auto",
+        ddlDeleteOnComplete: false,
+        pushChannels: { webPushEnabled: false, barkUrl: "", ntfyTopic: "" }
+      },
+      tonightPlan: {
+        date: today,
+        reasonId: "busy_phone",
+        actionId: "two_songs_wash",
+        actionLabel: "听两首歌，再去洗漱",
+        actionShortTag: "洗漱收尾",
+        completed: false,
+        updatedAt: new Date().toISOString(),
+        completedAt: null
+      },
+      latestWakeEvent: {
+        date: today,
+        wakeTime: "07:30",
+        bedtime: "23:30",
+        isEarlySleep: true,
+        sleepQuality: "good",
+        wearableSource: "xiaomi_band",
+        sourceDeviceLabel: "小米手环",
+        yesterdayActionLabel: "听两首歌，再去洗漱",
+        yesterdayActionCompleted: true,
+        headline: "早安"
+      },
+      calendarDays: [],
+      ddlItems: [],
+      campusEvents: [],
+      reasonPresets: [
+        {
+          id: "busy_phone",
+          label: "睡前刷手机停不下来",
+          shortLabel: "刷手机",
+          regretHint: "放下手机早点歇",
+          actions: [{ id: "two_songs_wash", label: "听两首歌，再去洗漱", shortTag: "洗漱收尾" }]
+        }
+      ],
+      quiet: {
+        ready: true,
+        mode: 0,
+        plans: [
+          ["想多一点自己的时间", "听两首歌，再去洗漱"],
+          ["怕明天来不及", "写下明天接着做的第一步"]
+        ],
+        large: false,
+        campus: true,
+        watch: false,
+        splash: true,
+        earned: "",
+        tourDone: true,
+        b: 3,
+        n: 2,
+        msg: "",
+        protect: false,
+        manualLampDate: null,
+        nightSession: null,
+        settledSessionIds: []
+      },
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  // Runtime State
+  var syncMeta = {
+    baseHash: "",
+    lastSyncedAt: 0,
+    pendingOps: [],
+    syncCode: "",
+    syncApiUrl: "https://wananxiaoji.pages.dev/api/cloud-sync",
+    account: "",
+    endpoint: DEFAULT_ENDPOINT,
+    hasPassword: false,
+    icsUrl: "",
+    topMost: false,
+    locked: false,
+    autoStart: false,
+    themeOverride: "", // "" | "warm" | "night"
+    includePersonalSleep: false,
+    clockOffsetMs: 0
+  };
+  let appState = createEmptyCompatibleState();
+  let syncing = false;
+  let lastSyncFailed = false;
+  let lastUndo = null;
+  let undoTimer = 0;
+  let editingId = null;
+  let expandedDescs = {};
+  let syncDebounce = 0;
+  const pendingRpc = new Map();
+  let rpcSeq = 1;
+
+  const hasWebViewHost = Boolean(window.chrome && window.chrome.webview);
+
+  function postHost(msg) {
+    if (hasWebViewHost) {
+      window.chrome.webview.postMessage(msg);
+    } else if (window.__WANAN_MOCK_HOST__) {
+      window.__WANAN_MOCK_HOST__(msg);
+    }
+  }
+
+  function callHostRpc(action, payload = {}) {
+    return new Promise((resolve, reject) => {
+      if (!hasWebViewHost && !window.__WANAN_MOCK_HOST__) {
+        // Pure browser preview fallback using fetch & localStorage
+        handleBrowserFallbackRpc(action, payload).then(resolve).catch(reject);
+        return;
+      }
+      const reqId = "rpc_" + (rpcSeq++);
+      pendingRpc.set(reqId, { resolve, reject });
+      postHost({ type: "rpc", reqId, action, ...payload });
+      setTimeout(() => {
+        if (pendingRpc.has(reqId)) {
+          pendingRpc.delete(reqId);
+          reject(new Error("操作超时"));
+        }
+      }, 22000);
+    });
+  }
+
+  async function handleBrowserFallbackRpc(action, payload) {
+    if (action === "loadLocal") {
+      const rawState = localStorage.getItem("wanan_win_state");
+      const rawMeta = localStorage.getItem("wanan_win_meta");
+      return {
+        stateJson: rawState || "",
+        metaJson: rawMeta || "",
+        syncCode: localStorage.getItem("wanan_win_code") || ""
+      };
+    }
+    if (action === "saveLocal") {
+      localStorage.setItem("wanan_win_state", payload.stateJson || "");
+      localStorage.setItem("wanan_win_meta", payload.metaJson || "");
+      return { ok: true };
+    }
+    if (action === "saveCloudConfig") {
+      if ("syncCode" in payload) localStorage.setItem("wanan_win_code", payload.syncCode || "");
+      if (payload.password) localStorage.setItem("wanan_win_pwd", payload.password);
+      else if (payload.account === "") localStorage.removeItem("wanan_win_pwd");
+      return {
+        ok: true,
+        hasSyncCode: Boolean(localStorage.getItem("wanan_win_code")),
+        hasPassword: Boolean(localStorage.getItem("wanan_win_pwd"))
+      };
+    }
+    if (action === "pairSyncRequest") {
+      const base = payload.apiUrl || "https://wananxiaoji.pages.dev/api/cloud-sync";
+      const fullUrl = base + (base.includes("?") ? "&" : "?") + "room=" + encodeURIComponent(payload.room);
+      const r = await fetch(fullUrl, {
+        method: payload.method || "GET",
+        headers: payload.method === "PUT"
+          ? { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" }
+          : { "Accept": "application/json", "Cache-Control": "no-cache" },
+        body: payload.method === "PUT" ? payload.body : undefined
+      });
+      const dateStr = r.headers.get("Date");
+      const serverUtcMs = dateStr ? (Date.parse(dateStr) || 0) : 0;
+      return {
+        status: r.status,
+        etag: r.headers.get("ETag") || "",
+        body: await r.text(),
+        serverUtcMs
+      };
+    }
+    if (action === "webdavRequest") {
+      const pwd = payload.password || localStorage.getItem("wanan_win_pwd") || "";
+      const headers = {
+        "Authorization": "Basic " + btoa(unescape(encodeURIComponent((payload.account || "") + ":" + pwd))),
+        "Cache-Control": "no-cache"
+      };
+      if (payload.method === "PUT") {
+        headers["Content-Type"] = "application/json; charset=utf-8";
+        if (payload.ifNoneMatch) headers["If-None-Match"] = payload.ifNoneMatch;
+        if (payload.ifMatch) headers["If-Match"] = payload.ifMatch;
+      }
+      const r = await fetch(payload.url || DEFAULT_ENDPOINT, {
+        method: payload.method || "GET",
+        headers,
+        body: payload.method === "PUT" ? payload.body : undefined
+      });
+      return {
+        status: r.status,
+        etag: r.headers.get("ETag") || "",
+        body: payload.method === "GET" && r.status === 200 ? await r.text() : ""
+      };
+    }
+    if (action === "fetchIcs") {
+      const r = await fetch(payload.url);
+      return { status: r.status, body: r.ok ? await r.text() : "" };
+    }
+    return { ok: true };
+  }
+
+  function onHostMessage(ev) {
+    const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+    if (!data) return;
+    if (data.type === "rpcResult" && data.reqId && pendingRpc.has(data.reqId)) {
+      const { resolve, reject } = pendingRpc.get(data.reqId);
+      pendingRpc.delete(data.reqId);
+      if (data.error) reject(new Error(data.error));
+      else resolve(data.result || {});
+      return;
+    }
+    if (data.type === "hostEvent") {
+      if (data.event === "topMostChanged") {
+        syncMeta.topMost = Boolean(data.topMost);
+        renderHeader();
+      } else if (data.event === "lockChanged") {
+        syncMeta.locked = Boolean(data.locked);
+        document.getElementById("cLockPos").checked = syncMeta.locked;
+      } else if (data.event === "triggerSync") {
+        void reconcileWithCloud(true);
+      } else if (data.event === "toggleTheme") {
+        toggleTheme();
+      }
+    }
+  }
+
+  if (hasWebViewHost) {
+    window.chrome.webview.addEventListener("message", onHostMessage);
+  }
+  window.__WANAN_DELIVER_HOST_MESSAGE__ = (data) => onHostMessage({ data });
+
+  // Authoritative Beijing Time Helpers (immune to Windows wrong timezone & dual-boot Linux/Windows 8h BIOS clock skew!)
+  function nowUtcMs() {
+    const off = (typeof syncMeta !== "undefined" && syncMeta && typeof syncMeta.clockOffsetMs === "number" && Number.isFinite(syncMeta.clockOffsetMs))
+      ? syncMeta.clockOffsetMs
+      : 0;
+    return Date.now() + off;
+  }
+
+  function calibrateServerClock(res) {
+    if (res && typeof res.serverUtcMs === "number" && res.serverUtcMs > 1700000000000) {
+      const skew = res.serverUtcMs - Date.now();
+      syncMeta.clockOffsetMs = Math.abs(skew) > 15000 ? skew : 0;
+    }
+  }
+
+  function shanghaiParts(dateOrMs) {
+    const ms = (typeof dateOrMs === "number")
+      ? dateOrMs
+      : (dateOrMs instanceof Date ? dateOrMs.getTime() : nowUtcMs());
+    const sh = new Date(ms + 8 * 3600_000);
+    return {
+      y: sh.getUTCFullYear(),
+      m: sh.getUTCMonth() + 1,
+      d: sh.getUTCDate(),
+      hh: sh.getUTCHours(),
+      mm: sh.getUTCMinutes(),
+      isoDate: sh.toISOString().slice(0, 10),
+      hm: sh.toISOString().slice(11, 16)
+    };
+  }
+  function shanghaiDateStr(dateOrMs) {
+    return shanghaiParts(dateOrMs === undefined ? nowUtcMs() : dateOrMs).isoDate;
+  }
+
+  function parseMs(iso) {
+    if (!iso || typeof iso !== "string") return -1;
+    const s = iso.trim();
+    if (!s) return -1;
+    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
+      return Date.parse(s.replace(" ", "T") + "+08:00");
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      return Date.parse(s + "T23:59:00+08:00");
+    }
+    const n = Date.parse(s);
+    return Number.isFinite(n) ? n : -1;
+  }
+
+  async function sha256Hex(str) {
+    const buf = new TextEncoder().encode(str);
+    const digest = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  function normalizeSyncCode(raw) {
+    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+  function formatSyncCode(raw) {
+    const n = normalizeSyncCode(raw);
+    if (n.length === 10 && n.startsWith("WN")) return "WN-" + n.slice(2, 6) + "-" + n.slice(6, 10);
+    if (n.length === 8) return "WN-" + n.slice(0, 4) + "-" + n.slice(4, 8);
+    return String(raw || "").trim().toUpperCase();
+  }
+  function generateRandomSyncCode() {
+    const rnd = new Uint8Array(8);
+    crypto.getRandomValues(rnd);
+    let out = "WN-";
+    for (let i = 0; i < 8; i++) {
+      if (i === 4) out += "-";
+      out += CODE_ALPHABET[rnd[i] % CODE_ALPHABET.length];
+    }
+    return out;
+  }
+  function bytesToBase64(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function deriveRoomId(rawCode) {
+    const norm = normalizeSyncCode(rawCode);
+    if (norm.length < 6) throw new Error("同步口令至少需要 6 位字符");
+    return (await sha256Hex("wanan-room-v2:" + norm)).slice(0, 32);
+  }
+  async function deriveAesGcmKey(rawCode) {
+    const norm = normalizeSyncCode(rawCode);
+    const keyHash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wanan-aes256-v2:" + norm));
+    return crypto.subtle.importKey("raw", keyHash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  }
+  async function encryptE2eeJson(plainText, rawCode, customIv) {
+    const key = await deriveAesGcmKey(rawCode);
+    const iv = customIv || crypto.getRandomValues(new Uint8Array(12));
+    const cipherBuf = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, tagLength: 128 },
+      key,
+      new TextEncoder().encode(plainText)
+    );
+    return "v2." + bytesToBase64(iv) + "." + bytesToBase64(new Uint8Array(cipherBuf));
+  }
+  async function decryptE2eeJson(envelope, rawCode) {
+    if (!envelope || !envelope.startsWith("v2.")) throw new Error("同步密文格式不匹配");
+    const parts = envelope.trim().split(".");
+    if (parts.length !== 3) throw new Error("同步密文结构不完整");
+    const iv = base64ToBytes(parts[1]);
+    const cipherBytes = base64ToBytes(parts[2]);
+    const key = await deriveAesGcmKey(rawCode);
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv, tagLength: 128 },
+      key,
+      cipherBytes
+    );
+    return new TextDecoder().decode(plainBuf);
+  }
+  window.__WANAN_E2EE_TEST__ = { normalizeSyncCode, formatSyncCode, deriveRoomId, encryptE2eeJson, decryptE2eeJson };
+
+  function computeDarkTheme() {
+    if (syncMeta.themeOverride === "night") return true;
+    if (syncMeta.themeOverride === "warm") return false;
+    const mode = appState.profile && appState.profile.themeMode;
+    if (mode === "dark") return true;
+    if (mode === "light") return false;
+    const p = shanghaiParts(nowUtcMs());
+    return p.hh > 21 || (p.hh === 21 && p.mm >= 30) || p.hh < 6;
+  }
+
+  function toggleTheme() {
+    const curDark = computeDarkTheme();
+    syncMeta.themeOverride = curDark ? "warm" : "night";
+    void persistLocal();
+    renderAll();
+  }
+
+  const GENERIC_GROUPS = new Set([
+    "", "Canvas", "交大 Canvas", "Canvas 课程", "Canvas 日历", "日历导入",
+    "系统日历", "笔记待办", "手动添加", "随手记", "睡前留下", "交大", "学在交大", "第二课堂", "校园活动平台", "交圕预约", "交大场馆"
+  ]);
+  function hasSpecificCourse(c) {
+    const t = (c || "").trim();
+    return t.length > 0 && !GENERIC_GROUPS.has(t);
+  }
+
+  function displayHeadline(item) {
+    const t = (item.title || "").trim();
+    if (item.campusEvent) return t;
+    const c = (item.courseOrGroup || "").trim();
+    if (item.kind !== "reservation" && hasSpecificCourse(c)) {
+      const base = c.replace(/\s*[（(][A-Za-z0-9一二三四五六七八九十甲乙丙类]+[)）]\s*$/, "").trim();
+      if (!t.includes(c) && (!base || !t.includes(base))) return `${c} · ${t}`;
+    }
+    return t || "未命名事项";
+  }
+
+  function effectiveTimeMs(item) {
+    const plan = parseMs(item.scheduledAt);
+    if (plan > 0) return plan;
+    const due = parseMs(item.dueAt);
+    if (due > 0) return due;
+    if (item.scheduledForDate && /^\d{4}-\d{2}-\d{2}$/.test(item.scheduledForDate)) {
+      return Date.parse(item.scheduledForDate + "T23:59:00+08:00");
+    }
+    return Number.MAX_SAFE_INTEGER / 2;
+  }
+
+  function needsCampusReview(e) {
+    const imported = e.source === "chaoxing" || e.origin === "exams" || e.origin === "venues" || e.origin === "secondclass" || e.origin === "libseat" || e.kind === "exam" || e.kind === "reservation";
+    if (!imported) return false;
+    const ranged = e.kind === "exam" || e.kind === "reservation";
+    const a = parseMs(ranged ? e.startsAt : e.dueAt);
+    const z = parseMs(e.endsAt);
+    if (!e.title || !e.title.trim() || a <= 0 || (ranged && z <= a)) return true;
+    if (e.origin === "secondclass" || e.origin === "libseat") {
+      if (!e.reviewSource) return false;
+      if (e.reviewedAt && e.reviewSource === e.reviewedSource) return false;
+    }
+    return !e.reviewedAt || !e.reviewSource || e.reviewSource !== e.reviewedSource;
+  }
+
+  // Exact 1.9.4 Never-Disappear Widget Agenda Builder!
+  function buildWidgetAgenda(nowMs) {
+    const active = [];
+    const seenEquiv = new Set();
+
+    for (const item of (appState.ddlItems || [])) {
+      if (!item || item.completed || item.hidden || item.sourceMissing) continue;
+      if (item.kind === "class" || item.origin === "courses") continue;
+      if (needsCampusReview(item)) continue;
+
+      const due = parseMs(item.dueAt);
+      const isPureManual = item.source === "manual" && !item.syncOrigin;
+      if (due > 0 && !isPureManual) {
+        const eq = ((item.title || "").trim().toLowerCase()) + "|" + Math.floor(due / 60000);
+        if (seenEquiv.has(eq)) continue;
+        seenEquiv.add(eq);
+      }
+      const eff = effectiveTimeMs(item);
+      const end = parseMs(item.scheduledEndAt || item.busyUntil);
+      const cont = item.continueTomorrow;
+      const contToday = Boolean(cont && !cont.withdrawn && cont.text && cont.targetDate && continueCycleDateStr(nowMs) >= cont.targetDate);
+      active.push({
+        ...item,
+        campusEvent: false,
+        ongoing: eff < nowMs && end >= nowMs,
+        _contToday: contToday,
+        _eff: eff
+      });
+    }
+
+    for (const ev of (appState.campusEvents || [])) {
+      if (!ev || ev.completed || ev.hidden || ev.status !== "active" || !ev.timeConfirmed) continue;
+      if (ev.kind === "class" || ev.origin === "courses") continue;
+      if (needsCampusReview(ev)) continue;
+      const start = parseMs(ev.startsAt);
+      const end = parseMs(ev.endsAt);
+      if (start <= 0 || end <= start || end < nowMs) continue;
+      active.push({
+        ...ev,
+        dueAt: ev.startsAt,
+        campusEvent: true,
+        ongoing: start < nowMs && end >= nowMs,
+        _eff: start
+      });
+    }
+
+    active.sort((a, b) => {
+      if (Boolean(a._contToday) !== Boolean(b._contToday)) return a._contToday ? -1 : 1;
+      if (a.ongoing !== b.ongoing) return a.ongoing ? -1 : 1;
+      return a._eff - b._eff;
+    });
+    return active;
+  }
+
+  function formatFriendlyStamp(ms, nowMs) {
+    const p = shanghaiParts(new Date(ms));
+    const cur = shanghaiParts(new Date(nowMs));
+    const tmr = shanghaiParts(new Date(nowMs + 86400_000));
+    const yest = shanghaiParts(new Date(nowMs - 86400_000));
+    let day = `${p.m}/${p.d}`;
+    if (p.isoDate === cur.isoDate) day = "今天";
+    else if (p.isoDate === tmr.isoDate) day = "明天";
+    else if (p.isoDate === yest.isoDate) day = "昨天";
+    return `${day} ${p.hm}`;
+  }
+
+  let nestHoldUntil=0;
+  function renderHeader() {
+    const dark = computeDarkTheme();
+    document.documentElement.dataset.theme = dark ? "night" : "warm";
+    const ts=nowUtcMs(), current=continueCycleDateStr(ts), days=new Set();
+    let ordinary=0;
+    for(const row of Object.values(appState.quiet?.rewardLedger||{})){
+      if(!row?.paid||!(row.at>0)||row.at>ts)continue;
+      const day=continueCycleDateStr(Number(row.at));days.add(day);if(day===current)ordinary++;
+    }
+    const hold=performance.now()<nestHoldUntil&&ordinary>0;
+    document.getElementById("petBox").innerHTML=window.WananNest.render({
+      mode:"awake",mini:true,tree:true,day:Math.max(1,days.size),theme:dark?"dark":"light",
+      stash:{ordinary:Math.max(0,ordinary-(hold?1:0))},receive:hold?{kind:"ordinary",progress:.27}:undefined
+    });
+    document.getElementById("btnTheme").innerHTML = dark ? ICO_SUN : ICO_MOON;
+
+    const b = (appState.quiet && typeof appState.quiet.b === "number") ? appState.quiet.b : 3;
+    const n = (appState.quiet && typeof appState.quiet.n === "number") ? appState.quiet.n : 2;
+    const sb = document.getElementById("stockBadge"); sb.innerHTML = `${ICO_CONE}<span>${b}</span>`; sb.title = `存粮：${b} 颗松果 · ${n} 粒松仁（完成一项待办 +1 颗松果）`;
+
+    const pinBadge = document.getElementById("pinBadge");
+    const btnPin = document.getElementById("btnPin");
+    if (syncMeta.topMost) {
+      pinBadge.textContent = "已置顶";
+      pinBadge.className = "pin-tag top";
+      btnPin.classList.add("active");
+    } else {
+      pinBadge.textContent = "贴桌面";
+      pinBadge.className = "pin-tag";
+      btnPin.classList.remove("active");
+    }
+
+    const sub = document.getElementById("syncSubtitle");
+    const footBtn = document.getElementById("btnFootSync");
+    const hasPairCode = normalizeSyncCode(syncMeta.syncCode).length >= 6;
+    const liveHm = shanghaiParts(nowUtcMs()).hm;
+    if (syncing) {
+      sub.textContent = `${liveHm} · 正在同步手机…`;
+      footBtn.textContent = "同步中…";
+    } else if (hasPairCode || (syncMeta.account && syncMeta.hasPassword)) {
+      if (lastSyncFailed) {
+        sub.textContent = `${liveHm} · 同步未完成，点云朵重试`;
+      } else if (syncMeta.lastSyncedAt > 0) {
+        const pend = syncMeta.pendingOps.length > 0 ? ` · 待推送 ${syncMeta.pendingOps.length}` : "";
+        sub.textContent = `同步于 ${shanghaiParts(syncMeta.lastSyncedAt).hm}${pend}`;
+      } else {
+        sub.textContent = `${liveHm} · 已填口令，等待首次同步`;
+      }
+      footBtn.textContent = "立即同步 ↻";
+    } else if (syncMeta.icsUrl) {
+      sub.textContent = `${liveHm} · 已连 Canvas 日历`;
+      footBtn.textContent = "连手机双向同步 ›";
+    } else {
+      sub.textContent = `${liveHm} · 点右侧云朵连手机`;
+      footBtn.textContent = "连手机同步 ›";
+    }
+  }
+
+  function renderList() {
+    const nowMs = nowUtcMs();
+    const listEl = document.getElementById("todoList");
+    const items = buildWidgetAgenda(nowMs);
+    document.getElementById("footCount").textContent =
+      items.length > 0 ? `待完成 ${items.length} 项 · 过时间未打勾不消失` : "当前待办已全部清空";
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="empty-box"><b>近期待办都处理完啦</b>点右上角「＋」随手记一件，或点云朵连接手机同步作业与预约。</div>`;
+      appendCompletedFold(listEl);
+      return;
+    }
+
+    listEl.innerHTML = "";
+    for (const item of items) {
+      const planMs = parseMs(item.scheduledAt);
+      const planEndMs = parseMs(item.scheduledEndAt);
+      const dueMs = parseMs(item.dueAt);
+      const endMs = parseMs(item.endsAt || item.busyUntil);
+      const planOverdue = planMs > 0 && Math.max(planMs, planEndMs) < nowMs;
+      const dueOverdue = !item.campusEvent && dueMs > 0 && Math.max(dueMs, endMs) < nowMs;
+
+      const card = document.createElement("div");
+      card.className = "row-card" + ((planOverdue || dueOverdue) ? " overdue-row" : "");
+      card.dataset.testid = "win-row-" + item.id;
+
+      const chk = document.createElement("button");
+      chk.type = "button";
+      chk.className = "chk-btn";
+      chk.dataset.testid = "win-chk-" + item.id;
+      chk.title = "划掉完成（松果 +1）";
+      chk.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void toggleCompleteItem(item);
+      });
+
+      const body = document.createElement("div");
+      body.className = "row-body";
+
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "row-title";
+      const kLabel = item.kind === "exam" ? "考试" : (item.origin === "secondclass" || item.courseOrGroup === "第二课堂") ? "二课" : item.kind === "reservation" ? "预约" : "";
+      if (kLabel) {
+        const kt = document.createElement("span");
+        kt.className = "kind-tag";
+        kt.textContent = kLabel;
+        titleDiv.appendChild(kt);
+      }
+      const tSpan = document.createElement("span");
+      tSpan.textContent = displayHeadline(item);
+      titleDiv.appendChild(tSpan);
+      body.appendChild(titleDiv);
+
+      if (item.description) {
+        const descDiv = document.createElement("div");
+        descDiv.className = "row-desc" + (expandedDescs[item.id] ? " expanded" : "");
+        descDiv.textContent = item.description.replace(/\[([^\[\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1");
+        descDiv.title = "点击展开/收起题目说明";
+        descDiv.addEventListener("click", (e) => {
+          e.stopPropagation();
+          expandedDescs[item.id] = !expandedDescs[item.id];
+          renderList();
+        });
+        body.appendChild(descDiv);
+      }
+
+      if (item.continueTomorrow && !item.continueTomorrow.withdrawn && item.continueTomorrow.text) {
+        const contDiv = document.createElement("div");
+        contDiv.className = "row-cont";
+        contDiv.dataset.testid = "win-cont-" + item.id;
+        const cc = document.createElement("span");
+        cc.className = "cont-chip";
+        const isTodayCont = item.continueTomorrow.targetDate && continueCycleDateStr(nowMs) >= item.continueTomorrow.targetDate;
+        cc.textContent = (isTodayCont ? "今天接着做" : "明天接着做") +
+          (item.continueTomorrow.resumeTime ? " · " + item.continueTomorrow.resumeTime : "");
+        const ct = document.createElement("span");
+        ct.textContent = item.continueTomorrow.text;
+        contDiv.appendChild(cc);
+        contDiv.appendChild(ct);
+        body.appendChild(contDiv);
+      }
+
+      if (item.note) {
+        const noteDiv = document.createElement("div");
+        noteDiv.className = "row-note";
+        noteDiv.dataset.testid = "win-note-" + item.id;
+        const nc = document.createElement("span");
+        nc.className = "note-chip";
+        nc.textContent = "备注";
+        const nt = document.createElement("span");
+        nt.textContent = item.note;
+        noteDiv.appendChild(nc);
+        noteDiv.appendChild(nt);
+        body.appendChild(noteDiv);
+      }
+
+      const badges = document.createElement("div");
+      badges.className = "badges";
+      if (item.campusEvent || (dueMs > 0 && endMs > dueMs)) {
+        const ep = document.createElement("span");
+        ep.className = "pill event";
+        const endHm = shanghaiParts(new Date(endMs)).hm;
+        ep.textContent = (item.ongoing ? "进行中 · " : "") + formatFriendlyStamp(dueMs, nowMs) + "–" + endHm +
+          (!item.campusEvent && endMs < nowMs ? " · 已过" : "");
+        badges.appendChild(ep);
+      } else {
+        if (planMs > 0) {
+          const pp = document.createElement("span");
+          pp.className = "pill plan";
+          let txt = formatFriendlyStamp(planMs, nowMs);
+          if (planEndMs > planMs) txt += (shanghaiDateStr(planMs)===shanghaiDateStr(planEndMs)?"–":"–次日 ") + shanghaiParts(new Date(planEndMs)).hm;
+          txt += planOverdue ? " · 待完成" : " 做";
+          pp.textContent = txt;
+          badges.appendChild(pp);
+        }
+        if (dueMs > 0) {
+          const dp = document.createElement("span");
+          dp.className = "pill ddl" + (dueOverdue ? " overdue" : "");
+          const rawDueStr = String(item.dueAt || "").trim();
+          const dueTxt = /^\d{4}-\d{2}-\d{2}$/.test(rawDueStr)
+            ? (rawDueStr.slice(5) + "（时刻未知）")
+            : formatFriendlyStamp(dueMs, nowMs);
+          dp.textContent = "DDL " + dueTxt + (dueOverdue ? " · 已过" : "");
+          badges.appendChild(dp);
+        }
+      }
+      if (item.location && item.campusEvent) {
+        const lp = document.createElement("span");
+        lp.className = "pill ddl";
+        lp.textContent = item.location;
+        badges.appendChild(lp);
+      }
+      const modify=document.createElement("button");
+      modify.type="button";modify.className="text-link";modify.textContent=item.campusEvent?"备注":"编辑";
+      badges.appendChild(modify);
+      body.appendChild(badges);
+
+      card.appendChild(chk);
+      card.appendChild(body);
+      card.addEventListener("click", () => openEditorForItem(item));
+      listEl.appendChild(card);
+    }
+    appendCompletedFold(listEl);
+  }
+
+  function appendCompletedFold(listEl) {
+    const doneItems = [];
+    for (const it of (appState.ddlItems || [])) {
+      if (it && it.completed && !it.hidden && it.kind !== "class") doneItems.push({ ...it, campusEvent: false });
+    }
+    for (const ev of (appState.campusEvents || [])) {
+      if (ev && ev.completed && !ev.hidden && ev.kind !== "class") doneItems.push({ ...ev, campusEvent: true });
+    }
+    if (doneItems.length === 0) return;
+    const fold = document.createElement("details");
+    fold.className = "done-fold";
+    fold.dataset.testid = "win-done-fold";
+    const sum = document.createElement("summary");
+    sum.textContent = `已完成 ${doneItems.length} 项（展开可取消勾选） ▾`;
+    fold.appendChild(sum);
+    for (const dItem of doneItems) {
+      const row = document.createElement("div");
+      row.className = "row-card done-row";
+      row.dataset.testid = "win-done-row-" + dItem.id;
+      const chk = document.createElement("button");
+      chk.type = "button";
+      chk.className = "chk-btn checked";
+      chk.dataset.testid = "win-uncheck-" + dItem.id;
+      chk.title = "取消完成状态";
+      chk.textContent = "✓";
+      chk.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void uncheckCompletedItem(dItem);
+      });
+      const b = document.createElement("div");
+      b.className = "row-body";
+      const t = document.createElement("div");
+      t.className = "row-title";
+      t.textContent = displayHeadline(dItem);
+      b.appendChild(t);
+      row.appendChild(chk);
+      row.appendChild(b);
+      row.addEventListener("click", () => openEditorForItem(dItem));
+      fold.appendChild(row);
+    }
+    listEl.appendChild(fold);
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderList();
+  }
+
+  // Record Mutation + Queue Sync
+  let editSerial=0, syncAgain=false;
+  function recordPendingOp(op) {
+    editSerial++;
+    syncMeta.pendingOps.push({ ...op, at: Date.now() });
+    if (syncMeta.pendingOps.length > 120) {
+      syncMeta.pendingOps = syncMeta.pendingOps.slice(-120);
+    }
+  }
+
+  let saveTail=Promise.resolve(true);
+  async function persistLocal() {
+    appState.updatedAt = new Date().toISOString();
+    const snapshot = {
+      stateJson: JSON.stringify(appState),
+      metaJson: JSON.stringify(hasWebViewHost ? {...syncMeta,syncCode:""} : syncMeta)
+    };
+    saveTail=saveTail.then(()=>callHostRpc("saveLocal",snapshot)).then(r=>r?.ok!==false,()=>false);
+    return await saveTail;
+  }
+
+  function scheduleCloudPush() {
+    clearTimeout(syncDebounce);
+    syncDebounce = setTimeout(() => {
+      if (normalizeSyncCode(syncMeta.syncCode).length >= 6 || (syncMeta.account && syncMeta.hasPassword) || syncMeta.icsUrl) {
+        void reconcileWithCloud(false);
+      }
+    }, 1200);
+  }
+
+  async function toggleCompleteItem(item) {
+    const collection = item.campusEvent ? (appState.campusEvents || []) : (appState.ddlItems || []);
+    const target = collection.find((x) => x.id === item.id);
+    if (!target || target.completed) return;
+
+    const nowMs = nowUtcMs();
+    ensureLedgerHydrated(appState);
+    const ledger = appState.quiet.rewardLedger;
+    const prevEntry = ledger[target.id];
+    const alreadyPaid = Boolean(target.rewardPaid || (prevEntry && prevEntry.paid));
+    const prevB = typeof appState.quiet.b === "number" ? appState.quiet.b : 3;
+    let rewarded = false;
+    if (!alreadyPaid) {
+      ledger[target.id] = { paid: true, locked: false, at: nowMs };
+      appState.quiet.b = Math.max(0, appState.quiet.nonTaskB + countPaidInLedger(ledger));
+      appState.quiet.lastAward = { b: prevB, n: appState.quiet.n || 2, at: nowMs };
+      target.rewardPaid = true;
+      target.widgetRewarded = true;
+      rewarded = true;
+    } else {
+      target.rewardPaid = true;
+      delete target.widgetRewarded;
+    }
+    const stamp = new Date(nowMs).toISOString();
+    target.completed = true;
+    target.completedAt = stamp;
+    target.itemUpdatedAt = nowMs;
+    if (appState.profile && appState.profile.ddlDeleteOnComplete) {
+      target.hidden = true;
+      target.deletedAt = nowMs;
+      target.widgetHidden = true;
+    }
+
+    recordPendingOp({
+      kind: "complete",
+      collection: item.campusEvent ? "campusEvents" : "ddlItems",
+      id: item.id,
+      completed: true,
+      completedAt: stamp,
+      rewardDelta: rewarded ? 1 : 0
+    });
+
+    lastUndo = { id: item.id, campusEvent: item.campusEvent, stamp, rewarded };
+    const stored=await persistLocal();
+    if(!stored){showUndoToast("变更仅在内存中，请撤销后重试");renderAll();return}
+    const hour=shanghaiParts(nowMs).hh;
+    const feedback=rewarded&&hour>=5&&hour<22;
+    showUndoToast(feedback ? "已划掉 · 松果 +1" : "已划掉");
+    if(!feedback)nestHoldUntil=0;
+    if(feedback){nestHoldUntil=performance.now()+2300;setTimeout(renderHeader,2350)}
+    renderAll();
+    scheduleCloudPush();
+  }
+
+  async function uncheckCompletedItem(item) {
+    const collection = item.campusEvent ? (appState.campusEvents || []) : (appState.ddlItems || []);
+    const target = collection.find((x) => x.id === item.id);
+    if (!target || !target.completed) return;
+    const nowMs = nowUtcMs();
+    ensureLedgerHydrated(appState);
+    const ledger = appState.quiet.rewardLedger;
+    if (target.rewardPaid || (ledger[target.id] && ledger[target.id].paid)) {
+      // Lock prior paid reward so subsequent re-check never double-awards
+      ledger[target.id] = { paid: true, locked: true, at: Math.max(nowMs, Number(ledger[target.id]?.at) || 0) };
+      target.rewardPaid = true;
+    }
+    delete target.widgetRewarded;
+    target.completed = false;
+    target.completedAt = null;
+    target.itemUpdatedAt = nowMs;
+    recordPendingOp({
+      kind: "complete",
+      collection: item.campusEvent ? "campusEvents" : "ddlItems",
+      id: item.id,
+      completed: false,
+      completedAt: null,
+      rewardDelta: 0
+    });
+    await persistLocal();
+    renderAll();
+    scheduleCloudPush();
+  }
+
+  function showUndoToast(msg) {
+    const bar = document.getElementById("undoBar");
+    document.getElementById("undoText").textContent = msg;
+    bar.style.display = "flex";
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
+      bar.style.display = "none";
+      lastUndo = null;
+    }, 5200);
+  }
+
+  document.getElementById("btnUndo").addEventListener("click", async () => {
+    if (!lastUndo) return;
+    const u = lastUndo;
+    lastUndo = null;
+    document.getElementById("undoBar").style.display = "none";
+    const collection = u.campusEvent ? (appState.campusEvents || []) : (appState.ddlItems || []);
+    const target = collection.find((x) => x.id === u.id);
+    if (!target) return;
+    const nowMs = nowUtcMs();
+    ensureLedgerHydrated(appState);
+    const ledger = appState.quiet.rewardLedger;
+    const entry = ledger[target.id];
+    target.completed = false;
+    target.completedAt = null;
+    target.itemUpdatedAt = nowMs;
+    if (target.widgetHidden) {
+      delete target.hidden;
+      delete target.deletedAt;
+      delete target.widgetHidden;
+    }
+    if (u.rewarded && target.widgetRewarded && (!entry || !entry.locked)) {
+      ledger[target.id] = { paid: false, locked: false, at: nowMs };
+      appState.quiet.b = Math.max(0, appState.quiet.nonTaskB + countPaidInLedger(ledger));
+      target.rewardPaid = false;
+      delete target.widgetRewarded;
+    }
+    recordPendingOp({
+      kind: "complete",
+      collection: u.campusEvent ? "campusEvents" : "ddlItems",
+      id: u.id,
+      completed: false,
+      completedAt: null,
+      rewardDelta: u.rewarded ? -1 : 0
+    });
+    await persistLocal();
+    renderAll();
+    scheduleCloudPush();
+  });
+
+  // Add / Edit Todo Drawer
+  function splitIsoToLocal(iso) {
+    if (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) {
+      return { d: iso.trim(), t: "" };
+    }
+    const ms = parseMs(iso);
+    if (ms <= 0) return { d: "", t: "" };
+    const p = shanghaiParts(new Date(ms));
+    return { d: p.isoDate, t: p.hm };
+  }
+
+  const endField=document.getElementById("fPlanEnd");
+  const startField=document.getElementById("fPlanTime");
+  function updateEndHint(){
+    const a=startField.value,b=endField.value;
+    document.getElementById("endHint").textContent=!b?"":!a?"先选开始时间":a===b?"起止不能相同":b<a?"次日结束":"当天结束";
+  }
+  document.getElementById("clearEnd").onclick=()=>{endField.value="";updateEndHint()};
+  for(const field of [startField,endField])field.addEventListener("input",updateEndHint);
+  function openAddDrawer() {
+    endField.value=""; updateEndHint();
+    editingId = null;
+    document.getElementById("editorTitle").textContent = "添加待办";
+    document.getElementById("fTitle").value = "";
+    document.getElementById("fTitle").disabled = false;
+    document.getElementById("grpPlan").style.display = "block";
+    document.getElementById("grpDue").style.display = "block";
+    document.getElementById("grpContinue").style.display = "none";
+    document.getElementById("fContinueText").value = "";
+    const today = shanghaiDateStr();
+    document.getElementById("fPlanDate").value = today;
+    document.getElementById("fPlanTime").value = "19:30";
+    document.getElementById("fDueDate").value = "";
+    document.getElementById("fDueTime").value = "";
+    document.getElementById("fNote").value = "";
+    document.getElementById("btnDeleteItem").style.display = "none";
+    document.getElementById("editorDrawer").style.display = "flex";document.getElementById("editorDrawer").scrollTop=0;
+    setTimeout(() => document.getElementById("fTitle").focus(), 40);
+  }
+
+  function openEditorForItem(item) {
+    editingId = { id: item.id, campusEvent: Boolean(item.campusEvent) };
+    const isFixed = item.campusEvent || item.kind === "exam" || item.kind === "reservation";
+    document.getElementById("editorTitle").textContent = isFixed ? "原任务与接着做" : "原任务、时间与接着做";
+    document.getElementById("fTitle").value = item.title || "";
+    document.getElementById("fTitle").disabled = isFixed;
+    document.getElementById("grpPlan").style.display = isFixed ? "none" : "block";
+    document.getElementById("grpDue").style.display = isFixed ? "none" : "block";
+    document.getElementById("grpContinue").style.display = "block";
+    const activeContText = (item.continueTomorrow && !item.continueTomorrow.withdrawn && item.continueTomorrow.text)
+      ? item.continueTomorrow.text
+      : "";
+    document.getElementById("fContinueText").value = activeContText;
+
+    editingId.legacy = item.source==="manual"&&!item.scheduledAt&&!!item.busyUntil;
+    editingId.stamp=item.itemUpdatedAt||0;
+    const pl = splitIsoToLocal(editingId.legacy?item.dueAt:item.scheduledAt);
+    const du = splitIsoToLocal(editingId.legacy?"":item.dueAt);
+    document.getElementById("fPlanDate").value = pl.d;
+    document.getElementById("fPlanTime").value = pl.t;
+    document.getElementById("fDueDate").value = du.d;
+    document.getElementById("fDueTime").value = du.t;
+    document.getElementById("fNote").value = item.note || "";
+    endField.value=splitIsoToLocal(editingId.legacy?item.busyUntil:item.scheduledEndAt).t||"";
+    updateEndHint();
+    editingId.initial = [endField.value,item.title||"",item.note||"",pl.d,pl.t,du.d,du.t].map(v=>String(v||"").trim());
+    document.getElementById("btnDeleteItem").style.display = "inline-block";
+    document.getElementById("editorDrawer").style.display = "flex";document.getElementById("editorDrawer").scrollTop=0;
+    setTimeout(() => document.getElementById(activeContText ? "fContinueText" : isFixed?"fNote":"fTitle").focus(), 40);
+  }
+
+  document.getElementById("btnAdd").addEventListener("click", openAddDrawer);
+  document.getElementById("btnCloseEditor").addEventListener("click", () => {
+    document.getElementById("editorDrawer").style.display = "none";
+  });
+  document.getElementById("btnClearPlan").addEventListener("click", () => {
+    document.getElementById("fPlanDate").value = "";
+    document.getElementById("fPlanTime").value = ""; endField.value="";updateEndHint();
+  });
+  document.getElementById("btnClearDue").addEventListener("click", () => {
+    document.getElementById("fDueDate").value = "";
+    document.getElementById("fDueTime").value = "";
+  });
+  document.getElementById("btnClearContinue").addEventListener("click", () => {
+    document.getElementById("fContinueText").value = "";
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const code = btn.dataset.preset;
+      const curMs = nowUtcMs();
+      const d = code.startsWith("tmr") ? shanghaiDateStr(curMs + 86400_000) : shanghaiDateStr(curMs);
+      const t = code.endsWith("1930") ? "19:30" : code.endsWith("2100") ? "21:00" : code.endsWith("1000") ? "10:00" : "14:30";
+      document.getElementById("fPlanDate").value = d;
+      document.getElementById("fPlanTime").value = t;updateEndHint();
+    });
+  });
+
+  document.getElementById("btnSaveItem").addEventListener("click", async () => {
+    const rawTitle = document.getElementById("fTitle").value.trim();
+    const pd = document.getElementById("fPlanDate").value;
+    const pt = document.getElementById("fPlanTime").value;
+    const dd = document.getElementById("fDueDate").value;
+    const dt = document.getElementById("fDueTime").value;
+    const note = document.getElementById("fNote").value.trim();
+    const contText = document.getElementById("fContinueText").value.trim().slice(0, 160);
+    const nowMs = nowUtcMs();
+
+    const pe=document.getElementById("fPlanEnd").value;
+    const hint=document.getElementById("endHint");
+    if((pt&&!pd)||(pd&&!pt)||(pe&&(!pd||!pt||pe===pt))){hint.textContent=pe&&pe===pt?"起止不能相同":"补全开始日期和时间";return;}
+    const planEndIso=pe?new Date(Date.parse(pd+"T"+pe+":00+08:00")+(pe<pt?86400000:0)).toISOString():"";
+    const planIso = pd ? new Date(`${pd}T${pt || "19:30"}:00+08:00`).toISOString() : "";
+    const dueIso = dd ? (dt ? new Date(`${dd}T${dt}:00+08:00`).toISOString() : dd) : "";
+    const today = shanghaiDateStr(nowMs);
+
+    if (!editingId) {
+      if (!rawTitle) { document.getElementById("fTitle").focus(); return; }
+      const newItem = {
+        id: "ddl_" + Math.random().toString(36).slice(2, 10),
+        title: rawTitle,
+        courseOrGroup: "随手记",
+        source: "manual",
+        dueAt: dueIso,
+        ...(planIso ? { scheduledAt: planIso, scheduledForDate: pd } : {}),
+        ...(planEndIso?{scheduledEndAt:planEndIso}:{}),
+        ...(note ? { note } : {}),
+        scheduledToday: pd === today,
+        completed: false,
+        completedAt: null,
+        rewardPaid: false,
+        itemUpdatedAt: nowMs
+      };
+      if (!appState.ddlItems) appState.ddlItems = [];
+      appState.ddlItems.push(newItem);
+      recordPendingOp({ kind: "add", item: JSON.parse(JSON.stringify(newItem)) });
+    } else {
+      const colName = editingId.campusEvent ? "campusEvents" : "ddlItems";
+      const list = appState[colName] || [];
+      const target = list.find((x) => x.id === editingId.id);
+      if (target) {
+        if(target.hidden||target.deletedAt||(target.itemUpdatedAt||0)!==editingId.stamp){hint.textContent="内容已更新，请重新打开";return;}
+        const onlyNext = editingId.initial?.every((v,i)=>v===[pe,rawTitle,note,pd,pt,dd,dt][i]);
+        if(!onlyNext){
+        if (!editingId.campusEvent && rawTitle) target.title = rawTitle;
+        if (note) target.note = note; else delete target.note;
+        }
+        const prevCont = target.continueTomorrow;
+        const nextContMs = Math.max(nowMs, (Number(prevCont?.updatedAt) || 0) + 1);
+        const defaultTargetDate = (prevCont && !prevCont.withdrawn && prevCont.targetDate)
+          ? prevCont.targetDate
+          : shiftDateIso(continueCycleDateStr(nowMs), 1);
+        if (contText) {
+          target.continueTomorrow = {
+            text: contText,
+            targetDate: defaultTargetDate,
+            ...(prevCont?.resumeTime ? { resumeTime: prevCont.resumeTime } : {}),
+            updatedAt: nextContMs,
+            withdrawn: false
+          };
+        } else if (prevCont && !prevCont.withdrawn) {
+          target.continueTomorrow = {
+            text: "",
+            targetDate: prevCont.targetDate || defaultTargetDate,
+            updatedAt: nextContMs,
+            withdrawn: true
+          };
+        }
+        if(onlyNext){
+          if(target.continueTomorrow)recordPendingOp({kind:"edit",collection:colName,id:target.id,patch:{continueTomorrow:target.continueTomorrow}});
+        }else{
+        if (!editingId.campusEvent) {
+          if (planIso) {
+            target.scheduledAt = planIso;
+            if(planEndIso)target.scheduledEndAt=planEndIso;else delete target.scheduledEndAt;
+            target.scheduledForDate = pd;
+            target.scheduledToday = pd === today;
+          } else {
+            delete target.scheduledAt;
+            delete target.scheduledEndAt;
+            delete target.scheduledForDate;
+            target.scheduledToday = false;
+          }
+          if(editingId.legacy)delete target.busyUntil;
+          target.dueAt = dueIso;
+        }
+        target.itemUpdatedAt = nowMs;
+        recordPendingOp({
+          kind: "edit",
+          collection: colName,
+          id: target.id,
+          patch: {
+            ...(!editingId.campusEvent && rawTitle ? { title: rawTitle } : {}),
+            note: note || null,
+            ...(target.continueTomorrow ? { continueTomorrow: target.continueTomorrow } : {}),
+            itemUpdatedAt: nowMs,
+            ...(!editingId.campusEvent ? {
+              scheduledAt: planIso || null, scheduledEndAt: planEndIso || null, ...(editingId.legacy?{busyUntil:null}:{}),
+              scheduledForDate: planIso ? pd : null,
+              scheduledToday: planIso ? pd === today : false,
+              dueAt: dueIso
+            } : {})
+          }
+        });
+        }
+      }
+    }
+
+    const stored=await persistLocal();
+    document.getElementById("editorDrawer").style.display = "none";
+    renderAll();
+    if(!stored) document.getElementById("footCount").textContent="本机未写入，请先别关闭，检查磁盘后重试";
+    scheduleCloudPush();
+  });
+
+  document.getElementById("btnDeleteItem").addEventListener("click", async () => {
+    if (!editingId) return;
+    const nowMs = nowUtcMs();
+    const colName = editingId.campusEvent ? "campusEvents" : "ddlItems";
+    const list = appState[colName] || [];
+    const target = list.find((x) => x.id === editingId.id);
+    if (target) {
+      target.hidden = true;
+      target.deletedAt = nowMs;
+      target.itemUpdatedAt = nowMs;
+      recordPendingOp({ kind: "delete", collection: colName, id: target.id, deletedAt: nowMs });
+    }
+    document.getElementById("editorDrawer").style.display = "none";
+    await persistLocal();
+    renderAll();
+    scheduleCloudPush();
+  });
+
+  //Replay pending Windows mutations non-destructively onto a fresh remote phone document!
+  function applyOpsOntoDocument(doc, ops) {
+    const merged = JSON.parse(JSON.stringify(doc));
+    if (!Array.isArray(merged.ddlItems)) merged.ddlItems = [];
+    if (!Array.isArray(merged.campusEvents)) merged.campusEvents = [];
+    if (!merged.quiet) merged.quiet = { b: 3, n: 2 };
+
+    for (const op of ops) {
+      if (op.kind === "add" && op.item) {
+        if (!merged.ddlItems.some((x) => x.id === op.item.id)) {
+          merged.ddlItems.push(JSON.parse(JSON.stringify(op.item)));
+        }
+      } else if (op.kind === "complete") {
+        const list = merged[op.collection || "ddlItems"] || [];
+        const t = list.find((x) => x.id === op.id);
+        if (t) {
+          const wasDone = Boolean(t.completed);
+          t.completed = Boolean(op.completed);
+          t.completedAt = op.completedAt || null;
+          if (op.completed && !wasDone && op.rewardDelta > 0 && !t.rewardPaid) {
+            merged.quiet.b = (typeof merged.quiet.b === "number" ? merged.quiet.b : 3) + 1;
+            t.rewardPaid = true;
+            t.widgetRewarded = true;
+          } else if (!op.completed && wasDone && op.rewardDelta < 0 && t.widgetRewarded) {
+            merged.quiet.b = Math.max(0, (merged.quiet.b || 1) - 1);
+            t.rewardPaid = false;
+            delete t.widgetRewarded;
+          }
+        }
+      } else if (op.kind === "edit" && op.patch) {
+        const list = merged[op.collection || "ddlItems"] || [];
+        const t = list.find((x) => x.id === op.id);
+        if (t) {
+          for (const [k, v] of Object.entries(op.patch)) {
+            if (v === null) delete t[k];
+            else t[k] = v;
+          }
+        }
+      } else if (op.kind === "delete") {
+        const list = merged[op.collection || "ddlItems"] || [];
+        const t = list.find((x) => x.id === op.id);
+        if (t) t.hidden = true;
+      }
+    }
+    merged.updatedAt = new Date().toISOString();
+    return merged;
+  }
+
+
+  function continueCycleDateStr(ms) {
+    // 05:00 Asia/Shanghai rollover matching mobile continue-tomorrow.ts
+    return shanghaiParts((typeof ms === "number" ? ms : nowUtcMs()) - 5 * 3600_000).isoDate;
+  }
+
+  function shiftDateIso(dateStr, days) {
+    const ms = Date.parse(dateStr + "T12:00:00Z");
+    if (!Number.isFinite(ms)) return dateStr;
+    return new Date(ms + days * 86400_000).toISOString().slice(0, 10);
+  }
+
+  function countPaidInLedger(ledger) {
+    if (!ledger || typeof ledger !== "object") return 0;
+    let c = 0;
+    for (const k of Object.keys(ledger)) {
+      if (ledger[k] && ledger[k].paid) c++;
+    }
+    return c;
+  }
+
+  function ensureLedgerHydrated(root) {
+    if (!root || typeof root !== "object") return;
+    if (!root.quiet || typeof root.quiet !== "object") {
+      root.quiet = { ready: true, b: 3, n: 2 };
+    }
+    const curB = typeof root.quiet.b === "number" ? root.quiet.b : 3;
+    const newlyCreated = !root.quiet.rewardLedger || typeof root.quiet.rewardLedger !== "object";
+    if (newlyCreated) root.quiet.rewardLedger = {};
+    const ledger = root.quiet.rewardLedger;
+
+    for (const col of ["ddlItems", "campusEvents"]) {
+      const arr = Array.isArray(root[col]) ? root[col] : [];
+      for (const item of arr) {
+        if (!item || !item.id) continue;
+        let itemPaid = Boolean(item.rewardPaid);
+        if (newlyCreated && !itemPaid && item.completed && item.rewardPaid === undefined) {
+          itemPaid = true;
+          item.rewardPaid = true;
+        }
+        if (itemPaid) {
+          const existing = ledger[item.id];
+          const cMs = item.completedAt ? (Date.parse(item.completedAt) || 0) : 0;
+          const itemAt = Math.max(Number(item.itemUpdatedAt) || 0, cMs);
+          const locked = !item.widgetRewarded;
+          if (!existing || (!existing.paid && itemAt >= (Number(existing.at) || 0))) {
+            ledger[item.id] = { paid: true, locked, at: itemAt };
+          }
+        }
+      }
+    }
+    root.quiet.nonTaskB = curB - countPaidInLedger(ledger);
+  }
+
+  const SYNC_SCOPE_TASK_ONLY = "task_only";
+  const SYNC_SCOPE_TASK_AND_PERSONAL = "task_and_personal_sleep";
+  const PLACEHOLDER_WINDDOWN = "23:00";
+  const PLACEHOLDER_BEDTIME = "23:30";
+  const PLACEHOLDER_WAKETIME = "07:30";
+
+  // Pair-code sync is currently task-only. Scrub the outbound projection so
+  // task notes cannot smuggle private subscriptions, credentials or push URLs.
+  function isPrivateOutboundUrl(value) {
+    const text = String(value || "").trim();
+    if (!/^(?:https?|webcal):\/\//i.test(text)) return false;
+    return /^webcal:\/\//i.test(text)
+      || /(?:token|access_token|api[_-]?key|secret|password|passwd|auth|signature|sig|code)=/i.test(text)
+      || /(?:bark|ntfy|webhook|push|subscribe|subscription|ical|\.ics(?:[^a-z0-9]|$))/i.test(text);
+  }
+
+  function scrubOutboundText(value) {
+    if (typeof value !== "string") return value;
+    const raw = value;
+    if (isPrivateOutboundUrl(raw)) return null;
+    let text = raw.replace(/(?:https?|webcal):\/\/[^\s<>"']+/gi, (url) =>
+      isPrivateOutboundUrl(url) ? "[已隐藏私人链接]" : url,
+    );
+    text = text.replace(/(?:SYNTHETIC_BARK_KEY|synthetic_ntfy_topic|PRIVATE_SUBSCRIPTION_MARKER)/gi, "[已隐藏敏感内容]");
+    text = text.replace(/([?&](?:token|access_token|api[_-]?key|secret|password|passwd|auth|signature|sig|code)=)[^&#\s]+/gi, "$1[已隐藏]");
+    return text;
+  }
+
+  function copyStrKeys(src, dst, keys) {
+    if (!src || typeof src !== "object") return;
+    for (const k of keys) {
+      if (typeof src[k] === "string") {
+        const safe = scrubOutboundText(src[k]);
+        if (safe !== null) dst[k] = safe;
+      }
+    }
+  }
+  function copyBoolKeys(src, dst, keys) {
+    if (!src || typeof src !== "object") return;
+    for (const k of keys) {
+      if (typeof src[k] === "boolean") dst[k] = src[k];
+    }
+  }
+  function copyNumKeys(src, dst, keys) {
+    if (!src || typeof src !== "object") return;
+    for (const k of keys) {
+      if (typeof src[k] === "number" && Number.isFinite(src[k])) dst[k] = Math.trunc(src[k]);
+    }
+  }
+
+  function pickContinueTomorrowObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const safeText = scrubOutboundText(typeof raw.text === "string" ? raw.text : "");
+    const out = {
+      text: safeText === null ? "" : safeText,
+      targetDate: typeof raw.targetDate === "string" ? raw.targetDate : "",
+      updatedAt: typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? Math.trunc(raw.updatedAt) : 0,
+      withdrawn: Boolean(raw.withdrawn)
+    };
+    if (typeof raw.resumeTime === "string" && raw.resumeTime) out.resumeTime = raw.resumeTime;
+    return out;
+  }
+
+  function pickSourceValuesObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const out = {};
+    copyStrKeys(raw, out, ["title", "location", "date", "dueAt", "startsAt", "endsAt", "sourceStatus", "partialDeadline", "estimatedDueAt"]);
+    return out;
+  }
+
+  function pickReviewEditsObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const out = {};
+    copyStrKeys(raw, out, ["title", "location", "dueAt", "startsAt", "endsAt", "date"]);
+    return out;
+  }
+
+  function pickDdlItemObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    if (!id) return null;
+    const out = {
+      id,
+      title: scrubOutboundText(typeof raw.title === "string" ? raw.title : "") || "",
+      courseOrGroup: scrubOutboundText(typeof raw.courseOrGroup === "string" ? raw.courseOrGroup : "") || "",
+      dueAt: scrubOutboundText(typeof raw.dueAt === "string" ? raw.dueAt : "") || "",
+      source: scrubOutboundText(typeof raw.source === "string" ? raw.source : "manual") || "manual",
+      completed: Boolean(raw.completed),
+      completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
+      scheduledToday: Boolean(raw.scheduledToday)
+    };
+    copyStrKeys(raw, out, [
+      "uid", "description", "note", "busyUntil", "scheduledAt", "scheduledEndAt", "scheduledForDate",
+      "syncOrigin", "partialDeadline", "estimatedDueAt", "estimateReadAt", "deadlineNote", "url",
+      "sourceStatus", "kind", "origin", "sourceStatusLabel", "startsAt", "endsAt", "location", "timeText",
+      "status", "eventDate", "campusOrigin", "sourceId", "sourceCourseId", "calendarKey", "reviewSource", "reviewedSource", "reviewedAt", "sourceReadAt"
+    ]);
+    copyBoolKeys(raw, out, [
+      "hidden", "rewardPaid", "widgetRewarded", "widgetHidden", "sourceMissing", "campusItem", "patternItem",
+      "timeConfirmed", "userMuted", "sourceCompleted", "venueIncomplete", "venueProjectMissing", "reviewRequired"
+    ]);
+    copyNumKeys(raw, out, ["itemUpdatedAt", "deletedAt"]);
+    const sv = pickSourceValuesObj(raw.sourceValues);
+    if (sv) out.sourceValues = sv;
+    const re = pickReviewEditsObj(raw.reviewEdits);
+    if (re) out.reviewEdits = re;
+    if ("continueTomorrow" in raw) {
+      if (raw.continueTomorrow === null) out.continueTomorrow = null;
+      else {
+        const ct = pickContinueTomorrowObj(raw.continueTomorrow);
+        if (ct) out.continueTomorrow = ct;
+      }
+    }
+    return out;
+  }
+
+  function pickCampusEventObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    if (!id) return null;
+    const out = {
+      id,
+      origin: scrubOutboundText(typeof raw.origin === "string" ? raw.origin : "") || "",
+      kind: scrubOutboundText(typeof raw.kind === "string" ? raw.kind : "reservation") || "reservation",
+      title: scrubOutboundText(typeof raw.title === "string" ? raw.title : "") || "",
+      timeConfirmed: Boolean(raw.timeConfirmed),
+      status: typeof raw.status === "string" ? raw.status : "active"
+    };
+    copyStrKeys(raw, out, [
+      "description", "note", "location", "startsAt", "endsAt", "date", "timeText", "sourceStatus",
+      "sourceStatusLabel", "scheduledAt", "scheduledEndAt", "scheduledForDate", "patternId", "termKey", "venueBase",
+      "examType", "sourceRoute", "courseOrGroup", "sourceId", "reviewSource", "reviewedSource", "reviewedAt", "sourceReadAt"
+    ]);
+    copyBoolKeys(raw, out, [
+      "userMuted", "userConfirmed", "completed", "rewardPaid", "widgetRewarded", "widgetHidden", "hidden",
+      "scheduledToday", "venueIncomplete", "venueProjectMissing", "reviewRequired"
+    ]);
+    if ("completedAt" in raw) out.completedAt = typeof raw.completedAt === "string" ? raw.completedAt : null;
+    copyNumKeys(raw, out, ["itemUpdatedAt", "deletedAt"]);
+    const sv = pickSourceValuesObj(raw.sourceValues);
+    if (sv) out.sourceValues = sv;
+    const re = pickReviewEditsObj(raw.reviewEdits);
+    if (re) out.reviewEdits = re;
+    if ("continueTomorrow" in raw) {
+      if (raw.continueTomorrow === null) out.continueTomorrow = null;
+      else {
+        const ct = pickContinueTomorrowObj(raw.continueTomorrow);
+        if (ct) out.continueTomorrow = ct;
+      }
+    }
+    return out;
+  }
+
+  function pickCoursePatternObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    if (!id) return null;
+    const out = {
+      id,
+      title: typeof raw.title === "string" ? raw.title : "",
+      weekday: typeof raw.weekday === "number" ? Math.trunc(raw.weekday) : 1,
+      weeks: typeof raw.weeks === "string" ? raw.weeks : "",
+      periods: typeof raw.periods === "string" ? raw.periods : "",
+      termKey: typeof raw.termKey === "string" ? raw.termKey : ""
+    };
+    copyStrKeys(raw, out, ["origin", "sourceId", "location", "teacher"]);
+    copyBoolKeys(raw, out, ["hidden"]);
+    return out;
+  }
+
+  function pickCampusTermObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const out = {
+      year: typeof raw.year === "number" ? Math.trunc(raw.year) : 0,
+      semester: typeof raw.semester === "string" ? raw.semester : "",
+      confirmed: Boolean(raw.confirmed),
+      weekOneMonday: typeof raw.weekOneMonday === "string" ? raw.weekOneMonday : ""
+    };
+    copyStrKeys(raw, out, ["studyYear", "studySemester", "dateSource"]);
+    if (raw.dateOverrides && typeof raw.dateOverrides === "object") {
+      const cleanOv = {};
+      for (const [k, v] of Object.entries(raw.dateOverrides)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "string") cleanOv[k] = v;
+      }
+      out.dateOverrides = cleanOv;
+    }
+    if (raw.periodTimes && typeof raw.periodTimes === "object") {
+      const cleanPt = {};
+      for (const [k, v] of Object.entries(raw.periodTimes)) {
+        if (/^(?:start|end)\d{1,2}$/.test(k) && typeof v === "string") cleanPt[k] = v;
+      }
+      out.periodTimes = cleanPt;
+    }
+    return out;
+  }
+
+  function pickRewardLedgerObj(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object") return out;
+    for (const [k, entry] of Object.entries(raw)) {
+      if (!k || k.startsWith("_") || !entry || typeof entry !== "object") continue;
+      out[k] = {
+        paid: Boolean(entry.paid),
+        locked: Boolean(entry.locked),
+        at: typeof entry.at === "number" && Number.isFinite(entry.at) ? Math.trunc(entry.at) : 0
+      };
+    }
+    return out;
+  }
+
+  function pickCalendarDayObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const date = typeof raw.date === "string" ? raw.date.trim() : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const out = { date };
+    copyStrKeys(raw, out, [
+      "bedtime", "wakeTime", "wearableSource", "reasonId", "actionId", "actionLabel",
+      "actionShortTag", "statusNote", "target", "cutoff", "nightSessionId",
+      "experienceBlocker", "morningEnergy", "gift"
+    ]);
+    copyBoolKeys(raw, out, ["isEarlySleep", "actionCompleted", "ddl", "done", "morningSaved", "manualClock", "isGentleShiftWin"]);
+    if (Object.prototype.hasOwnProperty.call(raw, "sleepQuality")) out.sleepQuality = raw.sleepQuality === "good" ? "good" : "suboptimal";
+    copyNumKeys(raw, out, [
+      "xiaomiDeepMinutes", "xiaomiAwakeCount", "xiaomiStart", "xiaomiEnd", "xiaomiSleepMinutes",
+      "savedB", "savedN", "screenResult", "startedAt"
+    ]);
+    return out;
+  }
+
+  function pickLatestWakeEventObj(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    const date = typeof raw.date === "string" ? raw.date.trim() : "";
+    if (!date) return {};
+    const out = {};
+    copyStrKeys(raw, out, [
+      "date", "wakeTime", "bedtime", "wearableSource", "sourceDeviceLabel",
+      "yesterdayActionLabel", "headline", "supportingCopy", "achievementTag"
+    ]);
+    copyBoolKeys(raw, out, ["isEarlySleep", "yesterdayActionCompleted"]);
+    if ("sleepQuality" in raw) out.sleepQuality = raw.sleepQuality === "good" ? "good" : "suboptimal";
+    if ("morningEnergy" in raw) out.morningEnergy = typeof raw.morningEnergy === "string" ? raw.morningEnergy : null;
+    return out;
+  }
+
+  function pickMorningFeelsObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (v === "fresh" || v === "okay" || v === "groggy")) {
+        out[k] = v;
+      }
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  }
+
+  function hasRemotePersonalScopeObj(synced) {
+    return Boolean(synced && typeof synced === "object" && synced.syncScope === SYNC_SCOPE_TASK_AND_PERSONAL);
+  }
+
+  function mergeCalendarDaysByDateArr(localArr, remoteArr) {
+    const byDate = new Map();
+    if (Array.isArray(localArr)) {
+      for (const d of localArr) {
+        if (d && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+          byDate.set(d.date, JSON.parse(JSON.stringify(d)));
+        }
+      }
+    }
+    if (Array.isArray(remoteArr)) {
+      for (const rawR of remoteArr) {
+        const cleanR = pickCalendarDayObj(rawR);
+        if (!cleanR) continue;
+        const cur = byDate.get(cleanR.date);
+        if (!cur) { byDate.set(cleanR.date, cleanR); continue; }
+        const remoteNewer = (Number(cleanR.startedAt) || 0) >= (Number(cur.startedAt) || 0);
+        const merged = JSON.parse(JSON.stringify(remoteNewer ? cur : cleanR));
+        const overlay = remoteNewer ? cleanR : cur;
+        for (const [key, value] of Object.entries(overlay)) {
+          if (key === "date" || key === "startedAt") continue;
+          if (!remoteNewer || Object.prototype.hasOwnProperty.call(cleanR, key)) merged[key] = value;
+        }
+        if (!Object.prototype.hasOwnProperty.call(cleanR, "gift") && Object.prototype.hasOwnProperty.call(cur, "gift")) merged.gift = cur.gift;
+        byDate.set(cleanR.date, merged);
+      }
+    }
+    return Array.from(byDate.keys()).sort().reverse().map((dt) => byDate.get(dt));
+  }
+
+  function sanitizeForTaskSyncObj(rawObj, includePersonalSleep) {
+    if (window.__WANAN_TEST_INJECT_SANITIZE_FAULT__) {
+      window.__WANAN_TEST_INJECT_SANITIZE_FAULT__ = false;
+      throw new Error("记录脱敏校验未通过，已停止本次发送");
+    }
+    if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) {
+      throw new Error("记录结构无效，已停止本次发送");
+    }
+    const src = JSON.parse(JSON.stringify(rawObj));
+    ensureLedgerHydrated(src);
+
+    const sp = src.profile || {};
+    const cleanProfile = {
+      displayName: "",
+      windDownTime: PLACEHOLDER_WINDDOWN,
+      targetBedtime: PLACEHOLDER_BEDTIME,
+      wakeTimeTarget: PLACEHOLDER_WAKETIME,
+      ddlDeleteOnComplete: Boolean(sp.ddlDeleteOnComplete)
+    };
+
+    const cleanDdls = (Array.isArray(src.ddlItems) ? src.ddlItems : []).map(pickDdlItemObj).filter(Boolean);
+    const cleanCampus = (Array.isArray(src.campusEvents) ? src.campusEvents : []).map(pickCampusEventObj).filter(Boolean);
+    const cleanPatterns = Array.isArray(src.campusCoursePatterns)
+      ? src.campusCoursePatterns.map(pickCoursePatternObj).filter(Boolean)
+      : null;
+    const cleanTerm = pickCampusTermObj(src.campusTerm);
+
+    const hasTaskData = cleanDdls.length > 0 || cleanCampus.length > 0;
+    const sq = src.quiet || {};
+    const cleanQuiet = {
+      ready: typeof sq.ready === "boolean" ? sq.ready : hasTaskData,
+      b: typeof sq.b === "number" ? sq.b : 3,
+      n: typeof sq.n === "number" ? sq.n : 2,
+      nonTaskB: typeof sq.nonTaskB === "number" ? sq.nonTaskB : 3,
+      rewardLedger: pickRewardLedgerObj(sq.rewardLedger)
+    };
+    if (sq.lastAward && typeof sq.lastAward === "object") {
+      cleanQuiet.lastAward = {
+        b: typeof sq.lastAward.b === "number" ? sq.lastAward.b : 3,
+        n: typeof sq.lastAward.n === "number" ? sq.lastAward.n : 2,
+        at: Number(sq.lastAward.at) || 0,
+        ...(sq.lastAward.ackAt ? { ackAt: Number(sq.lastAward.ackAt) } : {})
+      };
+    }
+
+    const cleanDays = [];
+    const cleanWake = {};
+    const cleanFeels = null;
+
+    const outgoing = {
+      syncScope: SYNC_SCOPE_TASK_ONLY,
+      profile: cleanProfile,
+      tonightPlan: {},
+      latestWakeEvent: cleanWake,
+      ...(cleanFeels ? { morningFeels: cleanFeels } : {}),
+      calendarDays: cleanDays,
+      ddlItems: cleanDdls,
+      campusEvents: cleanCampus,
+      ...(cleanPatterns ? { campusCoursePatterns: cleanPatterns } : {}),
+      ...(cleanTerm ? { campusTerm: cleanTerm } : {}),
+      reasonPresets: [],
+      quiet: cleanQuiet
+    };
+    // Fail closed on residual private material, including identifiers and ledger keys.
+    JSON.stringify(outgoing,(key,val)=>{
+      if(scrubOutboundText(key)!==key || (typeof val==="string"&&scrubOutboundText(val)!==val))
+        throw new Error("同步内容需核对，已暂停发送");
+      return val;
+    });
+    return outgoing;
+  }
+
+  function applySyncedTasksToLocalObj(localObj, syncedObj, includePersonalSleep) {
+    if (!syncedObj || typeof syncedObj !== "object") return localObj;
+    const synced = JSON.parse(JSON.stringify(syncedObj));
+    ensureLedgerHydrated(synced);
+    const acceptPersonal = false;
+
+    const local = JSON.parse(JSON.stringify(localObj || createEmptyCompatibleState()));
+    local.ddlItems = (Array.isArray(synced.ddlItems) ? synced.ddlItems : []).map(pickDdlItemObj).filter(Boolean);
+    local.campusEvents = (Array.isArray(synced.campusEvents) ? synced.campusEvents : []).map(pickCampusEventObj).filter(Boolean);
+    if (Array.isArray(synced.campusCoursePatterns)) {
+      local.campusCoursePatterns = synced.campusCoursePatterns.map(pickCoursePatternObj).filter(Boolean);
+    }
+    const cleanTerm = pickCampusTermObj(synced.campusTerm);
+    if (cleanTerm) local.campusTerm = cleanTerm;
+
+    const sp = synced.profile;
+    if (sp && typeof sp === "object") {
+      if (!local.profile || typeof local.profile !== "object") local.profile = createEmptyCompatibleState().profile;
+      if (typeof sp.ddlDeleteOnComplete === "boolean") local.profile.ddlDeleteOnComplete = sp.ddlDeleteOnComplete;
+      if (acceptPersonal) {
+        if (typeof sp.displayName === "string" && sp.displayName) local.profile.displayName = sp.displayName;
+        for (const tk of ["windDownTime", "targetBedtime", "wakeTimeTarget", "wearableBrand"]) {
+          if (typeof sp[tk] === "string" && sp[tk]) local.profile[tk] = sp[tk];
+        }
+      }
+    }
+
+    if (acceptPersonal) {
+      if (Array.isArray(synced.calendarDays) && synced.calendarDays.length > 0) {
+        local.calendarDays = mergeCalendarDaysByDateArr(local.calendarDays, synced.calendarDays);
+      }
+      const rWake = pickLatestWakeEventObj(synced.latestWakeEvent);
+      if (Object.keys(rWake).length > 0) {
+        const lDate = (local.latestWakeEvent && typeof local.latestWakeEvent.date === "string") ? local.latestWakeEvent.date : "";
+        if (!lDate || rWake.date >= lDate) local.latestWakeEvent = rWake;
+      }
+      const rFeels = pickMorningFeelsObj(synced.morningFeels);
+      if (rFeels) {
+        local.morningFeels = { ...(local.morningFeels && typeof local.morningFeels === "object" ? local.morningFeels : {}), ...rFeels };
+      }
+    }
+
+    if (!local.quiet || typeof local.quiet !== "object") local.quiet = createEmptyCompatibleState().quiet;
+    if (!Array.isArray(local.quiet.plans)) local.quiet.plans = createEmptyCompatibleState().quiet.plans;
+    const sq = synced.quiet || {};
+    local.quiet.ready = Boolean(local.quiet.ready || sq.ready);
+    local.quiet.b = typeof sq.b === "number" ? sq.b : 3;
+    local.quiet.n = typeof sq.n === "number" ? sq.n : 2;
+    local.quiet.nonTaskB = typeof sq.nonTaskB === "number" ? sq.nonTaskB : 3;
+    local.quiet.rewardLedger = pickRewardLedgerObj(sq.rewardLedger);
+    if (sq.lastAward && typeof sq.lastAward === "object") {
+      const la = local.quiet.lastAward;
+      if (!la || (Number(sq.lastAward.at) || 0) >= (Number(la.at) || 0)) {
+        const ackAt = Math.max(la ? (Number(la.ackAt) || 0) : 0, Number(sq.lastAward.ackAt) || 0);
+        local.quiet.lastAward = {
+          b: typeof sq.lastAward.b === "number" ? sq.lastAward.b : 3,
+          n: typeof sq.lastAward.n === "number" ? sq.lastAward.n : 2,
+          at: Number(sq.lastAward.at) || 0,
+          ...(ackAt > 0 ? { ackAt } : {})
+        };
+      }
+    }
+    delete local.syncScope;
+    return local;
+  }
+
+  function itemStampMs(item) {
+    if (!item) return 0;
+    const ts = Math.max(Number(item.itemUpdatedAt) || 0, Number(item.deletedAt) || 0);
+    if (ts > 0) return ts;
+    return item.completedAt ? (Date.parse(item.completedAt) || 0) : 0;
+  }
+
+  function mergeContinueField(ca, cb) {
+    if (!ca && !cb) return null;
+    if (!ca) return JSON.parse(JSON.stringify(cb));
+    if (!cb) return JSON.parse(JSON.stringify(ca));
+    const ua = Number(ca.updatedAt) || 0;
+    const ub = Number(cb.updatedAt) || 0;
+    if (ua > ub) return JSON.parse(JSON.stringify(ca));
+    if (ub > ua) return JSON.parse(JSON.stringify(cb));
+    if (Boolean(ca.withdrawn) !== Boolean(cb.withdrawn)) {
+      return JSON.parse(JSON.stringify(ca.withdrawn ? ca : cb));
+    }
+    return JSON.stringify(ca) >= JSON.stringify(cb)
+      ? JSON.parse(JSON.stringify(ca))
+      : JSON.parse(JSON.stringify(cb));
+  }
+
+  function mergeSingleItemCrdt(a, b) {
+    if (!a) return JSON.parse(JSON.stringify(b));
+    if (!b) return JSON.parse(JSON.stringify(a));
+    const tsA = itemStampMs(a);
+    const tsB = itemStampMs(b);
+    let winner, loser;
+    if (tsA > tsB) { winner = JSON.parse(JSON.stringify(a)); loser = b; }
+    else if (tsB > tsA) { winner = JSON.parse(JSON.stringify(b)); loser = a; }
+    else if (Boolean(a.completed) !== Boolean(b.completed)) {
+      winner = JSON.parse(JSON.stringify(a.completed ? a : b));
+      loser = a.completed ? b : a;
+    } else {
+      const aWins = JSON.stringify(a) >= JSON.stringify(b);
+      winner = JSON.parse(JSON.stringify(aWins ? a : b));
+      loser = aWins ? b : a;
+    }
+    const maxTs = Math.max(tsA, tsB);
+    if (maxTs > 0 && (Number(winner.itemUpdatedAt) || 0) < maxTs) winner.itemUpdatedAt = maxTs;
+    const maxDel = Math.max(Number(a.deletedAt) || 0, Number(b.deletedAt) || 0);
+    if (maxDel > 0) {
+      winner.hidden = true;
+      winner.deletedAt = maxDel;
+      if ((Number(winner.itemUpdatedAt) || 0) < maxDel) winner.itemUpdatedAt = maxDel;
+    } else if ((a.hidden || b.hidden) && tsA === 0 && tsB === 0) {
+      winner.hidden = true;
+    }
+    if (!winner.note && loser.note && tsA === tsB) winner.note = loser.note;
+    const mc = mergeContinueField(a.continueTomorrow, b.continueTomorrow);
+    if (mc) winner.continueTomorrow = mc;
+    return winner;
+  }
+
+  function mergeLedgerCrdt(la, lb) {
+    const out = {};
+    const ids = Array.from(new Set([...Object.keys(la || {}), ...Object.keys(lb || {})])).sort();
+    for (const id of ids) {
+      const ea = la ? la[id] : null;
+      const eb = lb ? lb[id] : null;
+      if (!ea && eb) { out[id] = { ...eb }; continue; }
+      if (!eb && ea) { out[id] = { ...ea }; continue; }
+      if (!ea) continue;
+      const lockA = Boolean(ea.paid && ea.locked);
+      const lockB = Boolean(eb.paid && eb.locked);
+      const atA = Number(ea.at) || 0;
+      const atB = Number(eb.at) || 0;
+      if (lockA || lockB) out[id] = { paid: true, locked: true, at: Math.max(atA, atB) };
+      else if (atA > atB) out[id] = { ...ea };
+      else if (atB > atA) out[id] = { ...eb };
+      else out[id] = { paid: Boolean(ea.paid || eb.paid), locked: Boolean(ea.locked || eb.locked), at: atA };
+    }
+    return out;
+  }
+
+  function completePairSnapshot(local,remote){
+    for(const key of ["ddlItems","campusEvents"]){
+      const ids=new Set((remote[key]||[]).map(x=>x.id));
+      if((local[key]||[]).some(x=>!ids.has(x.id)))return false;
+    }
+    const rewards=remote.quiet?.rewardLedger||{};
+    return Object.keys(local.quiet?.rewardLedger||{}).every(k=>Object.hasOwn(rewards,k));
+  }
+  function mergeRecordsCrdt(localObj, remoteObj) {
+    const docA = JSON.parse(JSON.stringify(localObj));
+    const docB = JSON.parse(JSON.stringify(remoteObj));
+    ensureLedgerHydrated(docA);
+    ensureLedgerHydrated(docB);
+    const base = JSON.parse(JSON.stringify(docA));
+    const qa = docA.quiet;
+    const qb = docB.quiet;
+    const mergedLedger = mergeLedgerCrdt(qa.rewardLedger, qb.rewardLedger);
+
+    for (const col of ["ddlItems", "campusEvents"]) {
+      const mapA = new Map();
+      const mapB = new Map();
+      const idSet = new Set();
+      for (const it of (docA[col] || [])) if (it && it.id) { mapA.set(it.id, it); idSet.add(it.id); }
+      for (const it of (docB[col] || [])) if (it && it.id) { mapB.set(it.id, it); idSet.add(it.id); }
+      const sortedIds = Array.from(idSet).sort();
+      const mergedArr = [];
+      for (const id of sortedIds) {
+        const mItem = mergeSingleItemCrdt(mapA.get(id), mapB.get(id));
+        const le = mergedLedger[id];
+        const isPaid = Boolean(le && le.paid);
+        mItem.rewardPaid = isPaid;
+        if (isPaid && le && le.locked) delete mItem.widgetRewarded;
+        mergedArr.push(mItem);
+      }
+      base[col] = mergedArr;
+    }
+
+    const mergedNonTaskB = Math.max(
+      typeof qa.nonTaskB === "number" ? qa.nonTaskB : 3,
+      typeof qb.nonTaskB === "number" ? qb.nonTaskB : 3
+    );
+    const mergedPaid = countPaidInLedger(mergedLedger);
+    base.quiet = {
+      ...(base.quiet || {}),
+      ready: Boolean(qa.ready || qb.ready),
+      nonTaskB: mergedNonTaskB,
+      rewardLedger: mergedLedger,
+      b: Math.max(0, mergedNonTaskB + mergedPaid),
+      n: Math.max(typeof qa.n === "number" ? qa.n : 2, typeof qb.n === "number" ? qb.n : 2)
+    };
+    const aa = qa.lastAward, ba = qb.lastAward;
+    if (aa || ba) {
+      const win = !aa ? { ...ba } : !ba ? { ...aa } : ((Number(aa.at) || 0) >= (Number(ba.at) || 0) ? { ...aa } : { ...ba });
+      const ackAt = Math.max(aa ? (Number(aa.ackAt) || 0) : 0, ba ? (Number(ba.ackAt) || 0) : 0);
+      if (ackAt > 0) win.ackAt = ackAt;
+      base.quiet.lastAward = win;
+    }
+    const bothPersonal = hasRemotePersonalScopeObj(docA) && hasRemotePersonalScopeObj(docB);
+    if (bothPersonal) {
+      base.syncScope = SYNC_SCOPE_TASK_AND_PERSONAL;
+      base.calendarDays = mergeCalendarDaysByDateArr(docA.calendarDays, docB.calendarDays);
+      const mfA = pickMorningFeelsObj(docA.morningFeels);
+      const mfB = pickMorningFeelsObj(docB.morningFeels);
+      if (mfA || mfB) base.morningFeels = { ...(mfA || {}), ...(mfB || {}) };
+    } else {
+      base.syncScope = SYNC_SCOPE_TASK_ONLY;
+    }
+    return base;
+  }
+
+  function isValidPhoneRecord(obj) {
+    return obj && typeof obj === "object" &&
+      "profile" in obj && "tonightPlan" in obj && "latestWakeEvent" in obj &&
+      Array.isArray(obj.calendarDays) && Array.isArray(obj.ddlItems) && Array.isArray(obj.reasonPresets);
+  }
+
+  // Optional Canvas .ics parser (supports锁定于 & course brackets)
+  function mergeCanvasIcsText(icsText) {
+    const unfolded = (icsText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n[ \t]/g, "");
+    const blocks = unfolded.split("BEGIN:VEVENT").slice(1);
+    let changed = false;
+    if (!Array.isArray(appState.ddlItems)) appState.ddlItems = [];
+
+    for (const blk of blocks) {
+      const endIdx = blk.indexOf("END:VEVENT");
+      if (endIdx < 0) continue;
+      const lines = blk.slice(0, endIdx).split("\n");
+      let uid = "", summary = "", desc = "", dtstart = "";
+      for (const ln of lines) {
+        const c = ln.indexOf(":");
+        if (c < 1) continue;
+        const k = ln.slice(0, c).split(";")[0].toUpperCase();
+        const v = ln.slice(c + 1).trim();
+        if (k === "UID") uid = v;
+        else if (k === "SUMMARY") summary = v.replace(/\\[nN]/g, " ").replace(/\\,/g, ",").replace(/\\;/g, ";").trim();
+        else if (k === "DESCRIPTION") desc = v.replace(/\\[nN]/g, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").trim();
+        else if (k === "DUE" || (k === "DTSTART" && !dtstart)) dtstart = v;
+      }
+      if (!uid || !summary || !dtstart) continue;
+      if (/第[0-9一二三四五六七八九十\-~]+节/.test(summary)) continue;
+
+      let dueIso = "";
+      if (/^\d{8}T\d{6}Z$/i.test(dtstart)) {
+        dueIso = `${dtstart.slice(0,4)}-${dtstart.slice(4,6)}-${dtstart.slice(6,8)}T${dtstart.slice(9,11)}:${dtstart.slice(11,13)}:${dtstart.slice(13,15)}.000Z`;
+      } else if (/^\d{8}T\d{4,6}$/.test(dtstart)) {
+        const ss = dtstart.length >= 15 ? dtstart.slice(13,15) : "00";
+        dueIso = new Date(`${dtstart.slice(0,4)}-${dtstart.slice(4,6)}-${dtstart.slice(6,8)}T${dtstart.slice(9,11)}:${dtstart.slice(11,13)}:${ss}+08:00`).toISOString();
+      } else if (/^\d{8}$/.test(dtstart)) {
+        dueIso = new Date(`${dtstart.slice(0,4)}-${dtstart.slice(4,6)}-${dtstart.slice(6,8)}T23:59:00+08:00`).toISOString();
+      }
+      if (!dueIso || parseMs(dueIso) < Date.now() - 3 * 86400_000) continue;
+
+      let title = summary, course = "交大 Canvas";
+      const bm = summary.match(/^(.*)\s*\[([^\[\]]+)\]\s*$/);
+      if (bm) {
+        title = bm[1].trim();
+        course = bm[2].replace(/^本-\(\d{4}-\d{4}-\d+\)-[A-Za-z0-9-]+-/, "").trim() || course;
+      }
+      const cleanDesc = desc.replace(/^此(?:作业|主题)锁定于[^。\n]*[。\n]?\s*/u, "").trim();
+
+      const existing = appState.ddlItems.find((x) => x.uid === uid);
+      if (existing) {
+        existing.dueAt = dueIso;
+        if (cleanDesc && !existing.description) existing.description = cleanDesc;
+      } else {
+        appState.ddlItems.push({
+          id: "sjtu-ics-" + uid.replace(/[^a-zA-Z0-9]/g, "").slice(-16),
+          uid,
+          title,
+          courseOrGroup: course,
+          ...(cleanDesc ? { description: cleanDesc } : {}),
+          dueAt: dueIso,
+          source: "canvas",
+          syncOrigin: "sjtu-ics",
+          completed: false,
+          completedAt: null,
+          scheduledToday: false,
+          rewardPaid: false
+        });
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  // Bidirectional Cloud Sync with Phone (CloudConnection.java 100% compatible)
+  function normalizeEndpoint(ep) {
+    if (!ep || ep === LEGACY_ROOT_ENDPOINT) return DEFAULT_ENDPOINT;
+    return ep;
+  }
+
+  async function putWithJianguoyunCompat(url, account, bodyStr, opts = {}) {
+    let res = await callHostRpc("webdavRequest", {
+      method: "PUT",
+      url,
+      account,
+      body: bodyStr,
+      ...(opts.ifNoneMatch ? { ifNoneMatch: opts.ifNoneMatch } : {}),
+      ...(opts.ifMatch ? { ifMatch: opts.ifMatch } : {})
+    });
+    if (opts.ifNoneMatch && (res.status === 403 || res.status === 409 || res.status === 412 || res.status === 501)) {
+      res = await callHostRpc("webdavRequest", {
+        method: "PUT",
+        url,
+        account,
+        body: bodyStr
+      });
+    } else if (opts.ifMatch && (res.status === 403 || res.status === 501)) {
+      res = await callHostRpc("webdavRequest", {
+        method: "PUT",
+        url,
+        account,
+        body: bodyStr
+      });
+    }
+    calibrateServerClock(res);
+    return res;
+  }
+
+  async function putSanitizedE2ee(room, apiUrl, rawCode, outboundObj, baseEtag, includePersonalSleep) {
+    const revision=editSerial;
+    outboundObj=sanitizeForTaskSyncObj(outboundObj,false);
+    let toSendStr = JSON.stringify(outboundObj);
+    let putRes = await callHostRpc("pairSyncRequest", {
+      method: "PUT",
+      room,
+      apiUrl,
+      body: JSON.stringify({ ciphertext: await encryptE2eeJson(toSendStr, rawCode), baseEtag: baseEtag || "" })
+    });
+    calibrateServerClock(putRes);
+    if (putRes.status === 412 && putRes.body) {
+      try {
+        const latestEnv = JSON.parse(putRes.body);
+        const latestPlain = await decryptE2eeJson(latestEnv.ciphertext, rawCode);
+        const latestObj = JSON.parse(latestPlain);
+        if (isValidPhoneRecord(latestObj)) {
+          const mergedTasks = mergeRecordsCrdt(outboundObj, latestObj);
+          if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+          appState = applySyncedTasksToLocalObj(appState, mergedTasks, includePersonalSleep);
+          outboundObj = sanitizeForTaskSyncObj(appState, includePersonalSleep);
+          toSendStr = JSON.stringify(outboundObj);
+          putRes = await callHostRpc("pairSyncRequest", {
+            method: "PUT",
+            room,
+            apiUrl,
+            body: JSON.stringify({ ciphertext: await encryptE2eeJson(toSendStr, rawCode), baseEtag: latestEnv.etag || "" })
+          });
+          calibrateServerClock(putRes);
+        }
+      } catch {}
+    }
+    return { putRes, finalOutboundStr: toSendStr, finalOutboundObj: outboundObj };
+  }
+
+  async function reconcilePairCodeE2ee(statusBox) {
+    const revision=editSerial;
+    const rawCode = syncMeta.syncCode;
+    const room = await deriveRoomId(rawCode);
+    const apiUrl = syncMeta.syncApiUrl || "https://wananxiaoji.pages.dev/api/cloud-sync";
+    // 06C.1 safety downgrade. Old metadata cannot re-enable personal sync.
+    const includePersonalSleep = false;
+
+    let localOutboundObj;
+    let localOutboundStr;
+    try {
+      localOutboundObj = sanitizeForTaskSyncObj(appState, includePersonalSleep);
+      localOutboundStr = JSON.stringify(localOutboundObj);
+    } catch {
+      statusBox.textContent = "记录脱敏校验未通过，已停止本次发送，本机记录与待发送队列均未改动。";
+      return false;
+    }
+
+    const getRes = await callHostRpc("pairSyncRequest", { method: "GET", room, apiUrl });
+    calibrateServerClock(getRes);
+
+    const localHasTasks = Boolean(
+      (appState.ddlItems && appState.ddlItems.length > 0) ||
+      (appState.campusEvents && appState.campusEvents.length > 0) ||
+      syncMeta.pendingOps.length > 0 ||
+      syncMeta.baseHash
+    );
+
+    if(getRes.status!==404&&!getRes.body)throw new Error("同步服务暂不可用");
+    if (getRes.status === 404) {
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      appState = applySyncedTasksToLocalObj(appState, localOutboundObj, includePersonalSleep);
+      const { putRes, finalOutboundStr } = await putSanitizedE2ee(room, apiUrl, rawCode, localOutboundObj, "", includePersonalSleep);
+      if (putRes.status >= 200 && putRes.status < 300) {
+        syncMeta.baseHash = await sha256Hex(finalOutboundStr);
+        syncMeta.lastSyncedAt = nowUtcMs();
+        if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+        syncMeta.pendingOps = [];
+        await persistLocal();
+        statusBox.textContent = "已创建端到端加密同步房间！在手机「设置 → 云端同步与换机」输入同一口令（" + formatSyncCode(rawCode) + "）即可双向互通。";
+        return true;
+      }
+      statusBox.textContent = "同步服务返回 HTTP " + putRes.status + "，本机待办已安全保留。";
+      return false;
+    }
+
+    if (getRes.status !== 200) {
+      statusBox.textContent = "云端同步暂忙（HTTP " + getRes.status + "），本机待办已安全保留。";
+      return false;
+    }
+
+    const trimmedBody = String(getRes.body || "").trim();
+    if (trimmedBody.startsWith("<")) {
+      statusBox.textContent = "暂时连不上同步服务。请先检查网络和校园网登录，待办仍在本机。";
+      return false;
+    }
+    const envObj = JSON.parse(trimmedBody);
+    const remoteEtag = envObj.etag || getRes.etag || "";
+    if (!envObj.ciphertext) return false;
+
+    let remotePlain = "";
+    try {
+      remotePlain = await decryptE2eeJson(envObj.ciphertext, rawCode);
+    } catch {
+      statusBox.textContent = "口令解密未通过：请核对输入的同步口令是否与手机完全一致。";
+      return false;
+    }
+
+    const remoteObj = JSON.parse(remotePlain);
+    if (!isValidPhoneRecord(remoteObj)) {
+      throw new Error("云端记录结构不匹配");
+    }
+
+    const outboundHash = await sha256Hex(localOutboundStr);
+    const remoteHash = await sha256Hex(remotePlain);
+
+    if (localHasTasks && outboundHash === remoteHash) {
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      appState = applySyncedTasksToLocalObj(appState, localOutboundObj, includePersonalSleep);
+      syncMeta.baseHash = remoteHash;
+      syncMeta.lastSyncedAt = nowUtcMs();
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      syncMeta.pendingOps = [];
+      await persistLocal();
+      statusBox.textContent = "已与手机保持同步（无需重复传输）。";
+      return true;
+    }
+
+    if (!localHasTasks || (syncMeta.baseHash && syncMeta.baseHash === outboundHash && syncMeta.pendingOps.length === 0 && completePairSnapshot(localOutboundObj,remoteObj))) {
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      appState = applySyncedTasksToLocalObj(appState, remoteObj, includePersonalSleep);
+      syncMeta.baseHash = await sha256Hex(JSON.stringify(sanitizeForTaskSyncObj(appState, includePersonalSleep)));
+      syncMeta.lastSyncedAt = nowUtcMs();
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      syncMeta.pendingOps = [];
+      await persistLocal();
+      statusBox.textContent = "已与手机端到端加密同步最新待办、接着做与松果！";
+      return true;
+    }
+
+    if (syncMeta.baseHash && syncMeta.baseHash === remoteHash) {
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      appState = applySyncedTasksToLocalObj(appState, localOutboundObj, includePersonalSleep);
+      const { putRes, finalOutboundStr } = await putSanitizedE2ee(room, apiUrl, rawCode, localOutboundObj, remoteEtag, includePersonalSleep);
+      if (putRes.status >= 200 && putRes.status < 300) {
+        syncMeta.baseHash = await sha256Hex(finalOutboundStr);
+        syncMeta.lastSyncedAt = nowUtcMs();
+        if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+        syncMeta.pendingOps = [];
+        await persistLocal();
+        statusBox.textContent = "改动已上传，手机下次同步时可见";
+        return true;
+      }
+      statusBox.textContent = "上传返回 HTTP " + putRes.status + "，本机改动已安全保留。";
+      return false;
+    }
+
+    const mergedTasks = mergeRecordsCrdt(localOutboundObj, remoteObj);
+    if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+    appState = applySyncedTasksToLocalObj(appState, mergedTasks, includePersonalSleep);
+    const mergedOutboundObj = sanitizeForTaskSyncObj(appState, includePersonalSleep);
+    const { putRes, finalOutboundStr } = await putSanitizedE2ee(room, apiUrl, rawCode, mergedOutboundObj, remoteEtag, includePersonalSleep);
+    if (putRes.status >= 200 && putRes.status < 300) {
+      syncMeta.baseHash = await sha256Hex(finalOutboundStr);
+      syncMeta.lastSyncedAt = nowUtcMs();
+      if(editSerial!==revision){syncAgain=true;throw new Error("本机有新改动，正在重试");}
+      syncMeta.pendingOps = [];
+      await persistLocal();
+      statusBox.textContent = "双向加密同步完成：电脑与手机改动已无损合并！";
+      return true;
+    }
+
+    statusBox.textContent = "上传返回 HTTP " + putRes.status + "，本机改动已安全保留。";
+    return false;
+  }
+
+  async function reconcileWithCloud(manual = false) {
+    if (syncing) {syncAgain=true;return false;}
+    syncMeta.endpoint = normalizeEndpoint(syncMeta.endpoint);
+    const hasPairCode = normalizeSyncCode(syncMeta.syncCode).length >= 6;
+    const hasWebDav = !hasPairCode && Boolean(syncMeta.account && syncMeta.hasPassword);
+    const hasIcs = Boolean(syncMeta.icsUrl);
+    if (!hasPairCode && !hasWebDav && !hasIcs) {
+      if (manual) openCloudDrawer();
+      return false;
+    }
+
+    syncing = true;
+    let syncSucceeded = false;
+    renderHeader();
+    const statusBox = document.getElementById("cloudStatusBox");
+
+    try {
+      if (hasIcs) {
+        const icsRes = await callHostRpc("fetchIcs", { url: syncMeta.icsUrl }).catch(() => null);
+        if (icsRes && icsRes.status === 200 && icsRes.body) {
+          mergeCanvasIcsText(icsRes.body);
+          if (!hasPairCode && !hasWebDav) {
+            statusBox.textContent = "已同步交大 Canvas 日历待办。";
+            syncSucceeded = true;
+          }
+        } else if (!hasPairCode && !hasWebDav) {
+          statusBox.textContent = "Canvas 日历链接读取失败，请检查链接是否完整。";
+        }
+      }
+
+      if (hasPairCode) {
+        syncSucceeded = await reconcilePairCodeE2ee(statusBox);
+        if (!hasWebDav && !hasIcs) return syncSucceeded;
+      }
+
+      if (hasWebDav) {
+        let targetUrl = normalizeEndpoint(syncMeta.endpoint);
+        let getRes = await callHostRpc("webdavRequest", {
+          method: "GET",
+          url: targetUrl,
+          account: syncMeta.account
+        });
+        calibrateServerClock(getRes);
+
+        if (getRes.status === 401) {
+          statusBox.textContent = "坚果云未授权（401）：请核对账号邮箱，并确认密码填的是坚果云「安全选项 → 第三方应用管理」生成的应用密码（不是登录密码）。";
+          document.getElementById("syncSubtitle").textContent = "云端密码需核对 · 点云朵查看";
+          return false;
+        }
+
+        // Jianguoyun returns 409 Conflict (ObjectNotFound) when parent folder /dav/wanan-xiaoji/ has not been created yet!
+        if (getRes.status === 409 || getRes.status === 404 || getRes.status === 403) {
+          if (targetUrl === DEFAULT_ENDPOINT) {
+            const mkRes = await callHostRpc("webdavRequest", {
+              method: "MKCOL",
+              url: PRIMARY_FOLDER,
+              account: syncMeta.account
+            }).catch(() => ({ status: 0 }));
+
+            if (mkRes.status === 401) {
+              statusBox.textContent = "坚果云未授权（401）：请核对邮箱与应用密码。";
+              return false;
+            }
+            if (mkRes.status === 403 || mkRes.status === 409) {
+              targetUrl = FALLBACK_ENDPOINT;
+            }
+            getRes = await callHostRpc("webdavRequest", {
+              method: "GET",
+              url: targetUrl,
+              account: syncMeta.account
+            });
+          } else if (getRes.status === 403 && targetUrl !== FALLBACK_ENDPOINT) {
+            targetUrl = FALLBACK_ENDPOINT;
+            getRes = await callHostRpc("webdavRequest", {
+              method: "GET",
+              url: targetUrl,
+              account: syncMeta.account
+            });
+          }
+        }
+
+        if (getRes.status === 401) {
+          statusBox.textContent = "坚果云未授权（401）：请核对账号邮箱与应用密码。";
+          document.getElementById("syncSubtitle").textContent = "云端密码需核对 · 点云朵查看";
+          return false;
+        }
+
+        if (getRes.status === 403) {
+          statusBox.textContent = "坚果云拒绝访问（403）：请在坚果云「第三方应用管理」重新生成应用密码后再试。";
+          document.getElementById("syncSubtitle").textContent = "坚果云 403 · 点云朵查看";
+          return false;
+        }
+
+        if (getRes.status === 404 || getRes.status === 409) {
+          const bodyStr = JSON.stringify(appState);
+          let putRes = await putWithJianguoyunCompat(targetUrl, syncMeta.account, bodyStr, { ifNoneMatch: "*" });
+          if ((putRes.status === 403 || putRes.status === 409) && targetUrl !== FALLBACK_ENDPOINT) {
+            targetUrl = FALLBACK_ENDPOINT;
+            putRes = await putWithJianguoyunCompat(targetUrl, syncMeta.account, bodyStr, { ifNoneMatch: "*" });
+          }
+
+          if (putRes.status >= 200 && putRes.status < 300) {
+            syncMeta.endpoint = targetUrl;
+            syncMeta.baseHash = await sha256Hex(bodyStr);
+            syncMeta.lastSyncedAt = nowUtcMs();
+            syncMeta.pendingOps = [];
+            statusBox.textContent = "已在坚果云创建同步档案！手机「设置 → 云端同步与换机」连同一账号即可双向互通。";
+            syncSucceeded = true;
+          } else {
+            statusBox.textContent = "坚果云创建同步文件未成功（HTTP " + putRes.status + "），请检查坚果云空间或重新生成应用密码。";
+          }
+        } else if (getRes.status === 200 && getRes.body) {
+          const remoteObj = JSON.parse(getRes.body);
+          if (!isValidPhoneRecord(remoteObj)) {
+            throw new Error("云端文件格式不匹配");
+          }
+          syncMeta.endpoint = targetUrl;
+          const remoteHash = await sha256Hex(getRes.body);
+
+          if (!remoteObj.quiet || !Array.isArray(remoteObj.quiet.plans)) {
+            const defS = createEmptyCompatibleState();
+            remoteObj.quiet = { ...defS.quiet, ...(remoteObj.quiet || {}), ready: true, plans: defS.quiet.plans };
+          }
+          if (syncMeta.pendingOps.length === 0) {
+            appState = remoteObj;
+            syncMeta.baseHash = remoteHash;
+            syncMeta.lastSyncedAt = nowUtcMs();
+            statusBox.textContent = "已与手机云端同步最新待办、预约与松果记录。";
+            syncSucceeded = true;
+          } else {
+            const mergedObj = applyOpsOntoDocument(remoteObj, syncMeta.pendingOps);
+            const mergedStr = JSON.stringify(mergedObj);
+            const putRes = await putWithJianguoyunCompat(targetUrl, syncMeta.account, mergedStr, {
+              ifMatch: getRes.etag || undefined
+            });
+            if (putRes.status >= 200 && putRes.status < 300) {
+              appState = mergedObj;
+              syncMeta.baseHash = await sha256Hex(mergedStr);
+              syncMeta.lastSyncedAt = nowUtcMs();
+              syncMeta.pendingOps = [];
+              statusBox.textContent = "双向同步完成：电脑改动已合并上传到手机云端。";
+              syncSucceeded = true;
+            } else if (putRes.status === 412) {
+              statusBox.textContent = "手机刚上传新改动，稍后自动合并重试…";
+            } else {
+              statusBox.textContent = "坚果云写入返回 HTTP " + putRes.status + "，本机改动已安全保留。";
+            }
+          }
+        } else {
+          statusBox.textContent = "坚果云返回 HTTP " + getRes.status + "，请检查网络后重试。";
+        }
+      }
+
+      await persistLocal();
+      return syncSucceeded;
+    } catch (err) {
+      statusBox.textContent = "暂未连通云端（" + (err.message || "请检查网络") + "），本机改动已安全保留。";
+      return false;
+    } finally {
+      if (!syncSucceeded && statusBox.textContent.startsWith("正在验证")) {
+        statusBox.textContent = "未能完成云端同步，请核对坚果云邮箱与应用密码后重试。";
+      }
+      syncing = false;
+      if(syncAgain){syncAgain=false;scheduleCloudPush();}
+      lastSyncFailed = !syncSucceeded;
+      renderAll();
+    }
+  }
+
+  // Cloud Settings Drawer Events (2.0 Pairing Code Primary)
+  function openCloudDrawer() {
+    document.getElementById("cSyncCode").value = syncMeta.syncCode ? formatSyncCode(syncMeta.syncCode) : "";
+    document.getElementById("cAccount").value = syncMeta.account || "";
+    document.getElementById("cPassword").value = "";
+    document.getElementById("cPassword").placeholder = syncMeta.hasPassword
+      ? "已本机加密保存（留空保持不变）"
+      : "仅自建同步时填写";
+    document.getElementById("cIcsUrl").value = syncMeta.icsUrl || "";
+    document.getElementById("cAutoStart").checked = Boolean(syncMeta.autoStart);
+    document.getElementById("cLockPos").checked = Boolean(syncMeta.locked);
+    document.getElementById("cSyncPersonalSleep").checked = false;
+    document.getElementById("cSyncPersonalSleep").disabled = true;
+    document.getElementById("cloudDrawer").style.display = "flex";
+  }
+
+  document.getElementById("btnGenSyncCode").addEventListener("click", () => {
+    const code = generateRandomSyncCode();
+    document.getElementById("cSyncCode").value = code;
+    document.getElementById("cloudStatusBox").textContent =
+      "已生成同步口令 " + code + "！点下方「保存并立即同步」，再把这串字符填进手机「设置 → 云端同步与换机」即可互通。";
+  });
+
+  document.getElementById("btnOpenDownloadSite").addEventListener("click", () => {
+    const url = "https://wananxiaoji.pages.dev/download";
+    if (hasWebViewHost || window.__WANAN_MOCK_HOST__) {
+      postHost({ type: "windowCmd", cmd: "openUrl", url });
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  });
+
+  document.getElementById("btnCloud").addEventListener("click", openCloudDrawer);
+  document.getElementById("btnFootSync").addEventListener("click", () => {
+    if (normalizeSyncCode(syncMeta.syncCode).length >= 6 || (syncMeta.account && syncMeta.hasPassword)) {
+      void reconcileWithCloud(true);
+    } else {
+      openCloudDrawer();
+    }
+  });
+  document.getElementById("btnCloseCloud").addEventListener("click", () => {
+    document.getElementById("cloudDrawer").style.display = "none";
+  });
+  document.getElementById("btnTheme").addEventListener("click", toggleTheme);
+  document.getElementById("btnPin").addEventListener("click", () => {
+    syncMeta.topMost = !syncMeta.topMost;
+    postHost({ type: "windowCmd", cmd: "setTopMost", topMost: syncMeta.topMost });
+    void persistLocal();
+    renderHeader();
+  });
+
+  document.getElementById("btnSaveCloud").addEventListener("click", async () => {
+    const btn = document.getElementById("btnSaveCloud");
+    const statusBox = document.getElementById("cloudStatusBox");
+    const rawCode = document.getElementById("cSyncCode").value.trim();
+    const normCode = normalizeSyncCode(rawCode);
+    const acc = document.getElementById("cAccount").value.trim();
+    const pwd = document.getElementById("cPassword").value.trim();
+    const ics = document.getElementById("cIcsUrl").value.trim();
+    const autoStart = document.getElementById("cAutoStart").checked;
+    const locked = document.getElementById("cLockPos").checked;
+    const includePersonalSleep = false;
+
+    postHost({ type: "windowCmd", cmd: "applyPrefs", autoStart, locked });
+    syncMeta.autoStart = autoStart;
+    syncMeta.locked = locked;
+    syncMeta.includePersonalSleep = false;
+
+    if (rawCode && normCode.length < 6) {
+      statusBox.textContent = "同步口令至少需要 6 位字母或数字（例如 WN-7K4M-9P2X）。";
+      document.getElementById("cSyncCode").focus();
+      return;
+    }
+    if (!rawCode && acc && !pwd && !syncMeta.hasPassword) {
+      statusBox.textContent = "请填写应用密码，或直接在上方输入免注册的手机同步口令。";
+      document.getElementById("cPassword").focus();
+      return;
+    }
+
+    const formattedCode = normCode.length >= 6 ? formatSyncCode(rawCode) : "";
+    const hasAnySync = Boolean(formattedCode || acc || ics);
+    btn.disabled = true;
+    btn.textContent = hasAnySync ? "正在加密连接并同步…" : "正在保存设置…";
+    if (hasAnySync) {
+      statusBox.textContent = formattedCode
+        ? "正在通过同步口令端到端加密核对云端记录，请稍候…"
+        : "正在连接云端同步，请稍候…";
+    }
+
+    try {
+      if(normalizeSyncCode(syncMeta.syncCode)!==normCode){editSerial++;syncMeta.baseHash="";syncMeta.lastSyncedAt=0;}
+      syncMeta.syncCode = formattedCode;
+      syncMeta.account = acc;
+      syncMeta.icsUrl = ics;
+      const res = await callHostRpc("saveCloudConfig", {
+        syncCode: formattedCode,
+        account: acc,
+        ...(pwd ? { password: pwd } : {})
+      });
+      syncMeta.hasPassword = Boolean(acc && (pwd || (res && res.hasPassword)));
+      // Never store raw syncCode in plaintext sync-meta.json on disk when running inside C# DPAPI host
+      await persistLocal();
+      renderHeader();
+
+      if (!hasAnySync) {
+        statusBox.textContent = "桌面设置已保存。填入手机同步口令即可随时与手机互通。";
+        setTimeout(() => { document.getElementById("cloudDrawer").style.display = "none"; }, 450);
+        return;
+      }
+
+      while (syncing) { await new Promise((r) => setTimeout(r, 120)); }
+      const ok = await reconcileWithCloud(true);
+      if (ok) {
+        btn.textContent = "同步成功 ✓";
+        await new Promise((r) => setTimeout(r, 380));
+        document.getElementById("cloudDrawer").style.display = "none";
+      }
+    } catch (err) {
+      statusBox.textContent = "保存或连接失败：" + ((err && err.message) ? err.message : String(err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "保存并立即同步";
+    }
+  });
+
+  // Native Borderless Window Dragging on Header
+  document.getElementById("dragHeader").addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || syncMeta.locked) return;
+    postHost({ type: "windowCmd", cmd: "startDrag" });
+  });
+
+  // Esc closes open drawers or returns floating widget to desktop wallpaper layer
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const ed = document.getElementById("editorDrawer");
+      const cd = document.getElementById("cloudDrawer");
+      if (ed.style.display !== "none") { ed.style.display = "none"; return; }
+      if (cd.style.display !== "none") { cd.style.display = "none"; return; }
+      if (syncMeta.topMost) {
+        syncMeta.topMost = false;
+        postHost({ type: "windowCmd", cmd: "setTopMost", topMost: false });
+        renderHeader();
+      }
+    }
+  });
+
+  // Boot & Background Poll (every 25s)
+  (async () => {
+    setTimeout(() => {
+      postHost({
+        type: "windowCmd",
+        cmd: "ensureCssSize",
+        innerW: Math.round(window.innerWidth || 0),
+        innerH: Math.round(window.innerHeight || 0),
+        targetCssW: 364,
+        targetCssH: 462
+      });
+    }, 60);
+    try {
+      const loaded = await callHostRpc("loadLocal");
+      if (loaded.stateJson) {
+        const parsed = JSON.parse(loaded.stateJson);
+        if (parsed && typeof parsed === "object") appState = parsed;
+      }
+      if (loaded.metaJson) {
+        const parsedMeta = JSON.parse(loaded.metaJson);
+        if (parsedMeta && typeof parsedMeta === "object") {
+          syncMeta = { ...syncMeta, ...parsedMeta };
+          syncMeta.endpoint = normalizeEndpoint(syncMeta.endpoint);
+        }
+      }
+      if (typeof loaded.syncCode === "string" && loaded.syncCode) syncMeta.syncCode = formatSyncCode(loaded.syncCode);
+      else if(hasWebViewHost) syncMeta.syncCode = "";
+      if (typeof loaded.hasPassword === "boolean") syncMeta.hasPassword = loaded.hasPassword;
+      if (typeof loaded.topMost === "boolean") syncMeta.topMost = loaded.topMost;
+      if (typeof loaded.locked === "boolean") syncMeta.locked = loaded.locked;
+      if (typeof loaded.autoStart === "boolean") syncMeta.autoStart = loaded.autoStart;
+      syncMeta.includePersonalSleep = false;
+      document.getElementById("cSyncPersonalSleep").checked = false;
+      document.getElementById("cSyncPersonalSleep").disabled = true;
+      await persistLocal();
+    } catch {}
+    renderAll();
+    if (normalizeSyncCode(syncMeta.syncCode).length >= 6 || (syncMeta.account && syncMeta.hasPassword) || syncMeta.icsUrl) {
+      void reconcileWithCloud(false);
+    }
+    setInterval(() => {
+      renderAll();
+      if (normalizeSyncCode(syncMeta.syncCode).length >= 6 || (syncMeta.account && syncMeta.hasPassword) || syncMeta.icsUrl) {
+        void reconcileWithCloud(false);
+      }
+    }, 25000);
+    window.addEventListener("online",scheduleCloudPush);
+  })();
+})();
+</script>
+</body>
+</html>
